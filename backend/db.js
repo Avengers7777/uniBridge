@@ -4,7 +4,6 @@ import { Pool } from "pg";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-
 function hashPassword(password) {
   return crypto.createHash("sha256").update(password + "_nexus_salt_2026").digest("hex");
 }
@@ -322,7 +321,7 @@ class DatabaseService {
       console.warn("⚠️ PostgreSQL connection failed:", err.message);
       console.log("ℹ️ Falling back to local JSON database (backend/data/portal-database.json).");
       if (this.pool) {
-        await this.pool.end().catch(() => {});
+        await this.pool.end().catch(() => { });
         this.pool = null;
       }
       this.isUsingPostgres = false;
@@ -941,7 +940,7 @@ class DatabaseService {
         await client.query("UPDATE jobs SET applicantsCount = COALESCE(applicantsCount, 0) + 1 WHERE id = $1", [appData.jobId]);
         await client.query("COMMIT");
       } catch (err) {
-        await client.query("ROLLBACK").catch(() => {});
+        await client.query("ROLLBACK").catch(() => { });
         console.warn("Postgres createApplication failed, saving to local data:", err.message);
       } finally {
         client.release();

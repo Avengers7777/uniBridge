@@ -2,9 +2,11 @@ import "./config.js";
 import { config } from "./config.js";
 import express from "express";
 import crypto from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { dbService } from "./db.js";
+import { resumeUpload, extractTextFromFile } from "./upload.js";
 import { extractSkillsFromResume, analyzeSkillGap, analyzeCurriculumAlignment } from "./gemini.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -461,6 +463,42 @@ app.get("/api/stats", async (_req, res) => {
 });
 
 // AI Endpoints
+app.post("/api/ai/upload-resume", (req, res) => {
+  resumeUpload.single("resume")(req, res, async (err) => {
+    if (err) {
+      return res.status(400).json({ error: err.message || "File upload failed." });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded. Please attach a PDF, DOCX, or TXT file." });
+    }
+    try {
+      const extractedText = await extractTextFromFile(
+        req.file.path,
+        req.file.originalname,
+        req.file.buffer
+      );
+      if (!extractedText || extractedText.trim().length < 20) {
+        return res.status(422).json({
+          error: "Could not extract meaningful text from the uploaded file. Try a text-based PDF or DOCX."
+        });
+      }
+      res.json({
+        success: true,
+        fileName: req.file.originalname,
+        fileSize: req.file.size,
+        extractedText: extractedText.trim(),
+        charCount: extractedText.trim().length
+      });
+    } catch (parseErr) {
+      res.status(422).json({ error: parseErr.message || "Failed to parse uploaded resume." });
+    } finally {
+      if (req.file?.path) {
+        fs.promises.unlink(req.file.path).catch(() => {});
+      }
+    }
+  });
+});
+
 app.post("/api/ai/extract-skills", async (req, res) => {
   try {
     const { resumeText } = req.body;
@@ -575,4 +613,8 @@ async function startServer() {
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;

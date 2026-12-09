@@ -3,6 +3,9 @@ build/
 dist/
 coverage/
 .DS_Store
-.log
-.env
-.env.example
+*.log
+.env*
+!.env.example
+
+# Uploaded CV files
+uploads/
