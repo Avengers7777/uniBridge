@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { DashboardLayout } from "./DashboardLayout";
+import { apiUrl } from "../utils/api";
 import {
   Building2,
   Sparkles,
@@ -42,9 +43,9 @@ const TpoPortal = ({ onNavigateHome }) => {
   const fetchTpoData = async () => {
     try {
       const [statsRes, drivesRes, mousRes, usersRes] = await Promise.all([
-        fetch("/api/stats"),
-        fetch("/api/drives"),
-        fetch("/api/partnerships"),
+        fetch(apiUrl("/api/stats")),
+        fetch(apiUrl("/api/drives")),
+        fetch(apiUrl("/api/partnerships")),
         authFetch("/api/auth/users")
       ]);
       if (statsRes.ok) setStats((await statsRes.json()).stats);
@@ -65,7 +66,7 @@ const TpoPortal = ({ onNavigateHome }) => {
     setIsAnalyzingCurriculum(true);
     try {
       const modules = curriculumModules.split(/[,;\n]/).map((m) => m.trim()).filter(Boolean);
-      const res = await fetch("/api/ai/curriculum-align", {
+      const res = await fetch(apiUrl("/api/ai/curriculum-align"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

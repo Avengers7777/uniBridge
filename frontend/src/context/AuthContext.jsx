@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
+import { apiUrl } from "../utils/api";
 
 const AuthContext = createContext(void 0);
 
@@ -156,7 +157,7 @@ const AuthProvider = ({ children }) => {
 
   const loginAsDemoUser = async (targetRole) => {
     try {
-      const res = await fetch("/api/auth/demo", {
+      const res = await fetch(apiUrl("/api/auth/demo"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role: targetRole })
@@ -181,7 +182,7 @@ const AuthProvider = ({ children }) => {
 
   const loginWithEmail = async (email, password, rememberMe = true) => {
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch(apiUrl("/api/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password })
@@ -202,7 +203,7 @@ const AuthProvider = ({ children }) => {
 
   const registerUser = async (userData) => {
     try {
-      const res = await fetch("/api/auth/register", {
+      const res = await fetch(apiUrl("/api/auth/register"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(userData)
@@ -228,7 +229,7 @@ const AuthProvider = ({ children }) => {
       ...(options.headers || {}),
       ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {})
     };
-    const res = await fetch(url, { ...options, headers });
+    const res = await fetch(apiUrl(url), { ...options, headers });
     if (res.status === 401 && user) {
       setUser(null);
       setToken(null);

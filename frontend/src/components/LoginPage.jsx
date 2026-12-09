@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import { apiUrl } from "../utils/api";
 import {
   Lock,
   Mail,
@@ -53,7 +54,7 @@ const LoginPage = ({ onBackToHome, onSuccessRedirect }) => {
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
-    fetch("/api/stats")
+    fetch(apiUrl("/api/stats"))
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.stats) setStats(data.stats);

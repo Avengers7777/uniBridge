@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { DashboardLayout } from "./DashboardLayout";
+import { apiUrl } from "../utils/api";
 import {
   Briefcase,
   Plus,
@@ -39,8 +40,8 @@ const RecruiterPortal = ({ onNavigateHome }) => {
     try {
       const [appsRes, jobsRes, mousRes] = await Promise.all([
         authFetch("/api/applications"),
-        fetch("/api/jobs"),
-        fetch("/api/partnerships")
+        fetch(apiUrl("/api/jobs")),
+        fetch(apiUrl("/api/partnerships"))
       ]);
       if (appsRes.ok) setApplications((await appsRes.json()).applications || []);
       if (jobsRes.ok) setJobs((await jobsRes.json()).jobs || []);

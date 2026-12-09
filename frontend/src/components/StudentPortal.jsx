@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "../context/AuthContext";
 import { DashboardLayout } from "./DashboardLayout";
+import { apiUrl } from "../utils/api";
 import {
   Cpu,
   FileText,
@@ -60,7 +61,7 @@ const StudentPortal = ({ onNavigateHome }) => {
     formData.append('resume', file);
 
     try {
-      const res = await fetch('/api/ai/upload-resume', {
+      const res = await fetch(apiUrl('/api/ai/upload-resume'), {
         method: 'POST',
         body: formData,
       });
@@ -145,7 +146,7 @@ const StudentPortal = ({ onNavigateHome }) => {
   const fetchData = async () => {
     try {
       const [jobsRes, appsRes] = await Promise.all([
-        fetch("/api/jobs"),
+        fetch(apiUrl("/api/jobs")),
         authFetch(`/api/applications?studentId=${user?.id || ""}`)
       ]);
       if (jobsRes.ok) {
@@ -170,7 +171,7 @@ const StudentPortal = ({ onNavigateHome }) => {
     }
     setIsExtracting(true);
     try {
-      const res = await fetch("/api/ai/extract-skills", {
+      const res = await fetch(apiUrl("/api/ai/extract-skills"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ resumeText })
@@ -197,7 +198,7 @@ const StudentPortal = ({ onNavigateHome }) => {
     setIsAnalyzingGap(true);
     try {
       const currentSkills = user?.skills || ["React", "TypeScript", "Node.js", "Python", "SQL"];
-      const res = await fetch("/api/ai/skill-gap", {
+      const res = await fetch(apiUrl("/api/ai/skill-gap"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

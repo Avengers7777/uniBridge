@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import { apiUrl } from "../utils/api";
 import {
   ResponsiveContainer,
   BarChart,
@@ -47,7 +48,7 @@ const LandingPage = ({ onExploreRole, onOpenAuth, onOpenPortal }) => {
   });
 
   useEffect(() => {
-    fetch("/api/stats")
+    fetch(apiUrl("/api/stats"))
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.stats) setStats(data.stats);
@@ -62,7 +63,7 @@ const LandingPage = ({ onExploreRole, onOpenAuth, onOpenPortal }) => {
         .split(/[,;\n]/)
         .map((s) => s.trim())
         .filter(Boolean);
-      const res = await fetch("/api/ai/skill-gap", {
+      const res = await fetch(apiUrl("/api/ai/skill-gap"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
