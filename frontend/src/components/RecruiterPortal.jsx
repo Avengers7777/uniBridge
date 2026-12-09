@@ -1,14 +1,17 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import { DashboardLayout } from "./DashboardLayout";
 import {
   Briefcase,
   Plus,
   Search,
   X,
-  Sparkles
+  Sparkles,
+  Users,
+  Handshake
 } from "lucide-react";
-const RecruiterPortal = () => {
-  const { user, showNotification } = useAuth();
+const RecruiterPortal = ({ onNavigateHome }) => {
+  const { user, authFetch, showNotification } = useAuth();
   const [activeTab, setActiveTab] = useState("pipeline");
   const [applications, setApplications] = useState([]);
   const [jobs, setJobs] = useState([]);
@@ -35,7 +38,7 @@ const RecruiterPortal = () => {
   const fetchRecruiterData = async () => {
     try {
       const [appsRes, jobsRes, mousRes] = await Promise.all([
-        fetch("/api/applications"),
+        authFetch("/api/applications"),
         fetch("/api/jobs"),
         fetch("/api/partnerships")
       ]);
@@ -51,7 +54,7 @@ const RecruiterPortal = () => {
   }, []);
   const handleUpdateStatus = async (appId, status, additionalData) => {
     try {
-      const res = await fetch(`/api/applications/${appId}`, {
+      const res = await authFetch(`/api/applications/${appId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, ...additionalData })
@@ -62,6 +65,9 @@ const RecruiterPortal = () => {
         if (selectedApp?.id === appId) {
           setSelectedApp((prev) => prev ? { ...prev, status, ...additionalData } : null);
         }
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showNotification(errData.error || "Failed to update application", "error");
       }
     } catch (err) {
       console.error(err);
@@ -83,7 +89,7 @@ const RecruiterPortal = () => {
     if (!newTitle) return;
     try {
       const reqSkills = newSkills.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
-      const res = await fetch("/api/jobs", {
+      const res = await authFetch("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -108,6 +114,23 @@ const RecruiterPortal = () => {
         setNewTitle("");
         setNewDesc("");
         fetchRecruiterData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showNotification(errData.error || "Failed to publish job posting", "error");
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+  const handleDeleteJob = async (jobId) => {
+    try {
+      const res = await authFetch(`/api/jobs/${jobId}`, { method: "DELETE" });
+      if (res.ok) {
+        showNotification("Job posting removed", "info");
+        fetchRecruiterData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showNotification(errData.error || "Failed to delete job posting", "error");
       }
     } catch (err) {
       console.error(err);
@@ -125,54 +148,19 @@ const RecruiterPortal = () => {
     }
     return true;
   });
-  return <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {
-    /* Recruiter Header */
-  }
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center font-bold text-lg border border-slate-300 dark:border-slate-700 shrink-0">
-            <Briefcase className="w-6 h-6 text-white dark:text-slate-900" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-                {user?.name || "Ananya Iyer"}
-              </h1>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                Verified Recruiter
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {user?.title || "Principal Campus Recruitment Lead (India)"} · {user?.organization || "NovaTech India Enterprise Solutions"}
-            </p>
-          </div>
-        </div>
-
-        {
-    /* Tab Controls */
-  }
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-          <button
-    onClick={() => setActiveTab("pipeline")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "pipeline" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
+  const navItems = [
+    { id: "pipeline", label: "Candidate Pipeline", icon: Users, badge: applications.length },
+    { id: "postings", label: "Active Postings", icon: Briefcase, badge: jobs.length },
+    { id: "partnerships", label: "University Alliances", icon: Handshake, badge: partnerships.length }
+  ];
+  return <DashboardLayout
+    navItems={navItems}
+    activeTab={activeTab}
+    setActiveTab={setActiveTab}
+    onNavigateHome={onNavigateHome}
+    subtitle={user?.organization || "Corporate Recruiter"}
   >
-            Candidate Pipeline ({applications.length})
-          </button>
-          <button
-    onClick={() => setActiveTab("postings")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "postings" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
-            Active Postings ({jobs.length})
-          </button>
-          <button
-    onClick={() => setActiveTab("partnerships")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "partnerships" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
-            University Alliances
-          </button>
-        </div>
-      </div>
+      <div className="space-y-6">
 
       {
     /* TAB 1: Candidate Talent Pipeline */
@@ -308,7 +296,7 @@ const RecruiterPortal = () => {
             </div>
             <button
     onClick={() => setShowCreateJobModal(true)}
-    className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800 flex items-center gap-1.5"
+    className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl flex items-center gap-1.5"
   >
               <Plus className="w-3.5 h-3.5" />
               <span>Post New Vacancy</span>
@@ -336,6 +324,12 @@ const RecruiterPortal = () => {
 
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                   <span className="text-[10px] text-slate-400">Deadline: {job.deadline}</span>
+                  {(!job.recruiterId || job.recruiterId === user?.id) && <button
+                    onClick={() => handleDeleteJob(job.id)}
+                    className="text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline ml-auto mr-3"
+                  >
+                    Delete
+                  </button>}
                   <button
     onClick={() => {
       setSelectedJobId(job.id);
@@ -466,7 +460,7 @@ const RecruiterPortal = () => {
       setInterviewModalApp(selectedApp);
       setSelectedApp(null);
     }}
-    className="px-4 py-1.5 font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800"
+    className="px-4 py-1.5 font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] rounded-xl"
   >
                   Schedule Interview
                 </button>
@@ -540,7 +534,7 @@ const RecruiterPortal = () => {
               </button>
               <button
     type="submit"
-    className="px-4 py-2 font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800"
+    className="px-4 py-2 font-semibold text-white bg-[#F15A29] hover:bg-[#D94A1E] rounded-xl"
   >
                 Confirm & Dispatch Notification
               </button>
@@ -655,14 +649,15 @@ const RecruiterPortal = () => {
               </button>
               <button
     type="submit"
-    className="px-4 py-2 font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800"
+    className="px-4 py-2 font-semibold text-white bg-[#F15A29] hover:bg-[#D94A1E] rounded-xl"
   >
                 Publish Campus Vacancy
               </button>
             </div>
           </form>
         </div>}
-    </div>;
+      </div>
+    </DashboardLayout>;
 };
 export {
   RecruiterPortal

@@ -368,7 +368,7 @@ const SkillAnalyticsDashboard = ({
         <button
     onClick={onRunAnalysis}
     disabled={isAnalyzing}
-    className="px-3.5 py-1.5 text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-md hover:bg-slate-800 dark:hover:bg-white/90 transition-colors flex items-center gap-1.5 disabled:opacity-60"
+    className="px-3.5 py-1.5 text-xs font-semibold bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] text-white rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-60"
   >
           <Cpu className="w-3.5 h-3.5 text-amber-400" />
           <span>{isAnalyzing ? "Recomputing Telemetry..." : "Refresh AI Diagnostic"}</span>
@@ -427,9 +427,9 @@ const SkillAnalyticsDashboard = ({
                   <Radar
     name="Candidate Ability"
     dataKey="candidateScore"
-    stroke="#0f766e"
-    fill="#0f766e"
-    fillOpacity={0.45}
+    stroke="#F15A29"
+    fill="#F15A29"
+    fillOpacity={0.3}
     strokeWidth={2.5}
   />
                   <Tooltip
@@ -602,7 +602,7 @@ const SkillAnalyticsDashboard = ({
   >
                   {crossRoleData.map((entry, index) => <Cell
     key={`cell-${index}`}
-    fill={entry.roleFullName === targetRole ? "#0f766e" : "#334155"}
+    fill={entry.roleFullName === targetRole ? "#F15A29" : "#1A1A1A"}
     className="cursor-pointer transition-opacity hover:opacity-80"
   />)}
                 </Bar>
