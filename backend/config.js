@@ -13,5 +13,6 @@ export const config = {
   nodeEnv: process.env.NODE_ENV || "development",
   databaseUrl: process.env.DATABASE_URL || "",
   geminiApiKey: process.env.GEMINI_API_KEY || "",
-  appUrl: process.env.APP_URL || ""
+  appUrl: process.env.APP_URL || "",
+  authSecret: process.env.AUTH_SECRET || process.env.DATABASE_URL || "unibridge_dev_signing_secret_2026"
 };

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import { DashboardLayout } from "./DashboardLayout";
 import {
   Cpu,
   FileText,
@@ -12,11 +13,13 @@ import {
   DollarSign,
   Sparkles,
   Send,
-  X
+  X,
+  Briefcase,
+  User
 } from "lucide-react";
 import { SkillAnalyticsDashboard } from "./SkillAnalyticsDashboard";
-const StudentPortal = () => {
-  const { user, updateCurrentUser, showNotification } = useAuth();
+const StudentPortal = ({ onNavigateHome }) => {
+  const { user, authFetch, updateCurrentUser, showNotification } = useAuth();
   const [activeTab, setActiveTab] = useState("skills");
   const [resumeText, setResumeText] = useState(user?.resumeText || "");
   const [targetRole, setTargetRole] = useState(user?.targetRoles?.[0] || "Full-Stack Software Engineer");
@@ -63,11 +66,19 @@ const StudentPortal = () => {
   const [profileSkillsInput, setProfileSkillsInput] = useState(user?.skills?.join(", ") || "");
   const [profileGpa, setProfileGpa] = useState(user?.gpa || 3.88);
   const [profileDegree, setProfileDegree] = useState(user?.degree || "B.Tech Computer Science");
+  const [profileBio, setProfileBio] = useState(user?.bio || "");
+  useEffect(() => {
+    setResumeText(user?.resumeText || "");
+    setProfileSkillsInput(user?.skills?.join(", ") || "");
+    setProfileGpa(user?.gpa || 3.88);
+    setProfileDegree(user?.degree || "B.Tech Computer Science");
+    setProfileBio(user?.bio || "");
+  }, [user]);
   const fetchData = async () => {
     try {
       const [jobsRes, appsRes] = await Promise.all([
         fetch("/api/jobs"),
-        fetch(`/api/applications?studentId=${user?.id || "usr_student_aarav"}`)
+        authFetch(`/api/applications?studentId=${user?.id || ""}`)
       ]);
       if (jobsRes.ok) {
         const jData = await jobsRes.json();
@@ -175,7 +186,7 @@ const StudentPortal = () => {
     if (!applyingJob) return;
     setIsSubmittingApp(true);
     try {
-      const res = await fetch("/api/applications", {
+      const res = await authFetch("/api/applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -201,7 +212,8 @@ const StudentPortal = () => {
         fetchData();
         setActiveTab("applications");
       } else {
-        showNotification("Failed to submit application", "error");
+        const errData = await res.json().catch(() => ({}));
+        showNotification(errData.error || "Failed to submit application", "error");
       }
     } catch (err) {
       console.error(err);
@@ -222,62 +234,20 @@ const StudentPortal = () => {
     }
     return true;
   });
-  return <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {
-    /* Student Header Summary */
-  }
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center font-bold text-lg border border-slate-300 dark:border-slate-700 shrink-0">
-            {user?.name?.split(" ").map((n) => n[0]).join("") || "AC"}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white">{user?.name || "Aarav Sharma"}</h1>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                Verified Candidate
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1">
-              <span>{user?.degree || "B.Tech CSE (Cloud & AI)"}</span>
-              <span aria-hidden="true">·</span>
-              <span>{user?.organization || "Chandigarh University (CU Punjab)"}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono">CGPA {user?.gpa || "8.92"} / 10.0</span>
-            </div>
-          </div>
-        </div>
-
-        {
-    /* Quick Nav Tabs */
-  }
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-          <button
-    onClick={() => setActiveTab("skills")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "skills" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
+  const navItems = [
+    { id: "skills", label: "Skill Mapping & AI", icon: Cpu },
+    { id: "jobs", label: "Opportunities", icon: Briefcase, badge: jobs.length },
+    { id: "applications", label: "My Applications", icon: FileText, badge: applications.length },
+    { id: "profile", label: "Academic Profile", icon: User }
+  ];
+  return <DashboardLayout
+    navItems={navItems}
+    activeTab={activeTab}
+    setActiveTab={setActiveTab}
+    onNavigateHome={onNavigateHome}
+    subtitle={`${user?.degree || "B.Tech CS"} · CGPA ${user?.gpa || "8.92"}`}
   >
-            Skill Mapping & AI
-          </button>
-          <button
-    onClick={() => setActiveTab("jobs")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "jobs" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
-            Opportunities ({jobs.length})
-          </button>
-          <button
-    onClick={() => setActiveTab("applications")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "applications" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
-            My Applications ({applications.length})
-          </button>
-          <button
-    onClick={() => setActiveTab("profile")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "profile" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
-            Academic Profile
-          </button>
-        </div>
-      </div>
+      <div className="space-y-6">
 
       {
     /* TAB 1: Skill Mapping & AI Diagnostics */
@@ -305,7 +275,7 @@ const StudentPortal = () => {
                   1. Resume Experience & Skills Extractor
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Paste your resume text or past projects to extract verified technical skills with Gemini 3.8 Flash.
+                  Paste your resume text or past projects to extract verified technical skills with Gemini AI.
                 </p>
               </div>
 
@@ -346,7 +316,7 @@ EXPERIENCE:
                   <button
     onClick={handleExtractResumeSkills}
     disabled={isExtracting}
-    className="px-3 py-1.5 text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded hover:bg-slate-800 dark:hover:bg-white/90 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+    className="px-3.5 py-2 text-xs font-semibold bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] text-white rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                     <span>{isExtracting ? "Extracting..." : "Extract Skills with AI"}</span>
@@ -402,7 +372,7 @@ EXPERIENCE:
                 <button
     onClick={handleRunSkillGap}
     disabled={isAnalyzingGap}
-    className="w-full py-2.5 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800 dark:hover:bg-white/90 transition-colors flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
+    className="w-full py-2.5 text-xs font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl transition-colors flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
   >
                   <Cpu className="w-3.5 h-3.5" />
                   <span>{isAnalyzingGap ? "Analyzing Industry Benchmarks..." : "Run AI Skill-Gap Analysis"}</span>
@@ -674,7 +644,7 @@ EXPERIENCE:
                           Applied
                         </span> : <button
       onClick={() => setApplyingJob(job)}
-      className="px-3 py-1 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800 dark:hover:bg-white/90 transition-colors"
+      className="px-3 py-1.5 text-xs font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl transition-colors"
     >
                           Apply Now
                         </button>}
@@ -872,7 +842,8 @@ EXPERIENCE:
                 </label>
                 <textarea
     rows={3}
-    defaultValue={user?.bio || ""}
+    value={profileBio}
+    onChange={(e) => setProfileBio(e.target.value)}
     className="w-full p-2.5 rounded bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
   />
               </div>
@@ -884,10 +855,11 @@ EXPERIENCE:
       await updateCurrentUser({
         degree: profileDegree,
         gpa: profileGpa,
-        skills
+        skills,
+        bio: profileBio
       });
     }}
-    className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800 transition-colors shadow-xs"
+    className="px-4 py-2 text-xs font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl transition-colors shadow-xs"
   >
                   Save Profile Changes
                 </button>
@@ -1022,7 +994,7 @@ EXPERIENCE:
               <button
     onClick={handleApply}
     disabled={isSubmittingApp}
-    className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800 flex items-center gap-1.5 disabled:opacity-50"
+    className="px-4 py-2 text-xs font-semibold text-white bg-[#F15A29] hover:bg-[#D94A1E] rounded-xl flex items-center gap-1.5 disabled:opacity-50"
   >
                 <Send className="w-3.5 h-3.5" />
                 <span>{isSubmittingApp ? "Transmitting..." : "Submit Verified Application"}</span>
@@ -1030,7 +1002,8 @@ EXPERIENCE:
             </div>
           </div>
         </div>}
-    </div>;
+      </div>
+    </DashboardLayout>;
 };
 export {
   StudentPortal

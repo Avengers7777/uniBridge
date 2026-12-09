@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import { DashboardLayout } from "./DashboardLayout";
 import {
   Building2,
   Sparkles,
@@ -7,10 +8,14 @@ import {
   CheckCircle2,
   AlertCircle,
   BookOpen,
-  X
+  X,
+  BarChart3,
+  Calendar,
+  Handshake,
+  Users
 } from "lucide-react";
-const TpoPortal = () => {
-  const { user, showNotification } = useAuth();
+const TpoPortal = ({ onNavigateHome }) => {
+  const { user, authFetch, showNotification } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
   const [stats, setStats] = useState(null);
   const [drives, setDrives] = useState([]);
@@ -40,7 +45,7 @@ const TpoPortal = () => {
         fetch("/api/stats"),
         fetch("/api/drives"),
         fetch("/api/partnerships"),
-        fetch("/api/auth/users")
+        authFetch("/api/auth/users")
       ]);
       if (statsRes.ok) setStats((await statsRes.json()).stats);
       if (drivesRes.ok) setDrives((await drivesRes.json()).drives || []);
@@ -87,7 +92,7 @@ const TpoPortal = () => {
     e.preventDefault();
     if (!newDriveCompany || !newDriveTitle) return;
     try {
-      const res = await fetch("/api/drives", {
+      const res = await authFetch("/api/drives", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -106,6 +111,9 @@ const TpoPortal = () => {
         setNewDriveCompany("");
         setNewDriveTitle("");
         fetchTpoData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showNotification(errData.error || "Failed to schedule drive", "error");
       }
     } catch (err) {
       console.error(err);
@@ -115,7 +123,7 @@ const TpoPortal = () => {
     e.preventDefault();
     if (!newMouCompany || !newMouTitle) return;
     try {
-      const res = await fetch("/api/partnerships", {
+      const res = await authFetch("/api/partnerships", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -137,71 +145,29 @@ const TpoPortal = () => {
         setNewMouCompany("");
         setNewMouTitle("");
         fetchTpoData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showNotification(errData.error || "Failed to register MoU", "error");
       }
     } catch (err) {
       console.error(err);
     }
   };
-  return <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {
-    /* TPO Header Banner */
-  }
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center font-bold text-lg border border-slate-300 dark:border-slate-700 shrink-0">
-            <Building2 className="w-6 h-6 text-white dark:text-slate-900" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-                {user?.name || "Prof. Harpreet Singh"}
-              </h1>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                Institutional Authority
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {user?.title || "Dean of Corporate Alliances & Placement"} · {user?.organization || "Lovely Professional University (LPU Punjab)"}
-            </p>
-          </div>
-        </div>
-
-        {
-    /* Tab Controls */
-  }
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-          <button
-    onClick={() => setActiveTab("overview")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "overview" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
+  const navItems = [
+    { id: "overview", label: "Placement Overview", icon: BarChart3 },
+    { id: "curriculum", label: "AI Curriculum Sync", icon: BookOpen },
+    { id: "drives", label: "Campus Drives", icon: Calendar, badge: drives.length },
+    { id: "mous", label: "Corporate MoUs", icon: Handshake, badge: partnerships.length },
+    { id: "students", label: "Student Roster", icon: Users, badge: students.length }
+  ];
+  return <DashboardLayout
+    navItems={navItems}
+    activeTab={activeTab}
+    setActiveTab={setActiveTab}
+    onNavigateHome={onNavigateHome}
+    subtitle={user?.organization || "University Placement Cell"}
   >
-            Placement Telemetry
-          </button>
-          <button
-    onClick={() => setActiveTab("curriculum")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "curriculum" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
-            AI Curriculum Alignment
-          </button>
-          <button
-    onClick={() => setActiveTab("drives")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "drives" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
-            Campus Drives ({drives.length})
-          </button>
-          <button
-    onClick={() => setActiveTab("mous")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "mous" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
-            Corporate MoUs ({partnerships.length})
-          </button>
-          <button
-    onClick={() => setActiveTab("students")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${activeTab === "students" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
-            Student Roster
-          </button>
-        </div>
-      </div>
+      <div className="space-y-6">
 
       {
     /* TAB 1: Overview & Metrics */
@@ -211,12 +177,12 @@ const TpoPortal = () => {
     /* Executive Stat Cards */
   }
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
-              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Placement Rate</span>
-              <p className="text-3xl font-extrabold text-teal-700 dark:text-teal-400 font-mono tabular-nums">
+            <div className="bg-[#F15A29] text-white rounded-2xl p-5 space-y-1 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <span className="text-[11px] font-semibold text-white/85 uppercase tracking-wider">Placement Rate</span>
+              <p className="text-3xl font-extrabold text-white font-mono tabular-nums">
                 {stats?.placementPercentage || 92.4}%
               </p>
-              <p className="text-[11px] text-slate-400">Class of 2026 Graduating Batch</p>
+              <p className="text-[11px] text-white/80">Class of 2026 Graduating Batch</p>
             </div>
 
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-1">
@@ -369,7 +335,7 @@ const TpoPortal = () => {
               <button
     onClick={handleAnalyzeCurriculum}
     disabled={isAnalyzingCurriculum}
-    className="w-full py-2.5 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800 flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
+    className="w-full py-2.5 text-xs font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
   >
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                 <span>{isAnalyzingCurriculum ? "Benchmarking against Market Demands..." : "Run AI Curriculum Alignment"}</span>
@@ -467,7 +433,7 @@ const TpoPortal = () => {
             </div>
             <button
     onClick={() => setShowDriveModal(true)}
-    className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800 flex items-center gap-1.5"
+    className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl flex items-center gap-1.5"
   >
               <Plus className="w-3.5 h-3.5" />
               <span>Schedule New Drive</span>
@@ -513,7 +479,7 @@ const TpoPortal = () => {
             </div>
             <button
     onClick={() => setShowMouModal(true)}
-    className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800 flex items-center gap-1.5"
+    className="px-3.5 py-2 text-xs font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl flex items-center gap-1.5"
   >
               <Plus className="w-3.5 h-3.5" />
               <span>Register New MoU</span>
@@ -685,7 +651,7 @@ const TpoPortal = () => {
               </button>
               <button
     type="submit"
-    className="px-4 py-2 font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800"
+    className="px-4 py-2 font-semibold text-white bg-[#F15A29] hover:bg-[#D94A1E] rounded-xl"
   >
                 Schedule Drive
               </button>
@@ -760,14 +726,15 @@ const TpoPortal = () => {
               </button>
               <button
     type="submit"
-    className="px-4 py-2 font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800"
+    className="px-4 py-2 font-semibold text-white bg-[#F15A29] hover:bg-[#D94A1E] rounded-xl"
   >
                 Register Agreement
               </button>
             </div>
           </form>
         </div>}
-    </div>;
+      </div>
+    </DashboardLayout>;
 };
 export {
   TpoPortal

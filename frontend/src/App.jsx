@@ -1,132 +1,123 @@
 import { useState } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { Navbar } from "./components/Navbar";
-import { AccessibilityToolbar } from "./components/AccessibilityToolbar";
 import { LandingPage } from "./components/LandingPage";
 import { StudentPortal } from "./components/StudentPortal";
 import { TpoPortal } from "./components/TpoPortal";
 import { RecruiterPortal } from "./components/RecruiterPortal";
 import { AuthModal } from "./components/AuthModal";
 import { LoginPage } from "./components/LoginPage";
+import { LegalPage } from "./components/LegalPage";
 import { Footer } from "./components/Footer";
 import { CheckCircle2, AlertCircle, Info } from "lucide-react";
+
 const AppContent = () => {
   const { user, loginAsDemoUser, notification } = useAuth();
   const [activeView, setActiveView] = useState("landing");
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+
   const handleExploreRole = async (targetRole) => {
     await loginAsDemoUser(targetRole);
     setActiveView("portal");
   };
+
+  const isPortalView =
+    user &&
+    ["portal", "skill-mapping", "opportunities", "mous", "analytics"].includes(activeView);
+
   const renderMainContent = () => {
     if (activeView === "login") {
-      return <LoginPage
-        onBackToHome={() => setActiveView("landing")}
-        onSuccessRedirect={() => setActiveView("portal")}
-      />;
+      return (
+        <LoginPage
+          onBackToHome={() => setActiveView("landing")}
+          onSuccessRedirect={() => setActiveView("portal")}
+        />
+      );
     }
-    if (activeView === "portal") {
-      if (!user) {
-        return <LandingPage
-          onExploreRole={handleExploreRole}
-          onOpenAuth={() => setIsAuthOpen(true)}
-          onNavigateTab={setActiveView}
-        />;
-      }
+
+    if (activeView === "privacy" || activeView === "terms") {
+      return (
+        <LegalPage
+          type={activeView}
+          onBack={() => setActiveView("landing")}
+        />
+      );
+    }
+
+    if (isPortalView) {
+      const goHome = () => setActiveView("landing");
       switch (user.role) {
         case "student":
-          return <StudentPortal />;
+          return <StudentPortal onNavigateHome={goHome} />;
         case "tpo":
         case "admin":
-          return <TpoPortal />;
+          return <TpoPortal onNavigateHome={goHome} />;
         case "recruiter":
-          return <RecruiterPortal />;
+          return <RecruiterPortal onNavigateHome={goHome} />;
         default:
-          return <StudentPortal />;
+          return <StudentPortal onNavigateHome={goHome} />;
       }
     }
-    if (activeView === "skill-mapping") {
-      if (user?.role === "student") {
-        return <StudentPortal />;
-      } else {
-        return <StudentPortal />;
-      }
-    }
-    if (activeView === "opportunities") {
-      if (user?.role === "recruiter") {
-        return <RecruiterPortal />;
-      } else {
-        return <StudentPortal />;
-      }
-    }
-    if (activeView === "mous") {
-      return <TpoPortal />;
-    }
-    if (activeView === "analytics") {
-      return <TpoPortal />;
-    }
-    return <LandingPage
-      onExploreRole={handleExploreRole}
-      onOpenAuth={() => setIsAuthOpen(true)}
-      onNavigateTab={setActiveView}
-    />;
+
+    return (
+      <LandingPage
+        onExploreRole={handleExploreRole}
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenPortal={() => setActiveView("portal")}
+      />
+    );
   };
-  return <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors selection:bg-slate-800 selection:text-white">
-      {
-    /* Accessibility & Role Evaluator Bar */
-  }
-      {activeView !== "login" && <AccessibilityToolbar
-    activeView={activeView}
-    setActiveView={setActiveView}
-    onOpenAuth={() => setActiveView("login")}
-  />}
 
-      {
-    /* Top Bar Contract Navigation */
-  }
-      {activeView !== "login" && <Navbar
-    activeView={activeView}
-    setActiveView={setActiveView}
-    onOpenAuth={() => setActiveView("login")}
-  />}
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F4F5F7] dark:bg-[#0F1115] text-neutral-900 dark:text-neutral-100 transition-colors selection:bg-[#F15A29] selection:text-white">
+      {!isPortalView && activeView !== "login" && (
+        <Navbar
+          activeView={activeView}
+          setActiveView={setActiveView}
+          onOpenAuth={() => setActiveView("login")}
+        />
+      )}
 
-      {
-    /* Main Viewport Content */
-  }
-      <main className="flex-1">
-        {renderMainContent()}
-      </main>
+      <main className="flex-1">{renderMainContent()}</main>
 
-      {
-    /* Institutional Footer */
-  }
-      {activeView !== "login" && <Footer />}
+      {!isPortalView && activeView !== "login" && (
+        <Footer
+          onOpenPrivacy={() => setActiveView("privacy")}
+          onOpenTerms={() => setActiveView("terms")}
+        />
+      )}
 
-      {
-    /* Authentication & Profile Modal */
-  }
       <AuthModal
-    isOpen={isAuthOpen}
-    onClose={() => setIsAuthOpen(false)}
-    onSwitchToFullPage={() => setActiveView("login")}
-  />
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        onSwitchToFullPage={() => setActiveView("login")}
+        onSuccessRedirect={() => setActiveView("portal")}
+      />
 
-      {
-    /* Floating System Notification */
-  }
-      {notification && <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 p-3.5 rounded-lg shadow-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs border border-slate-700 dark:border-slate-200 transition-all">
-          {notification.type === "success" && <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />}
-          {notification.type === "error" && <AlertCircle className="w-4 h-4 text-rose-400 dark:text-rose-600 shrink-0" />}
-          {notification.type === "info" && <Info className="w-4 h-4 text-teal-400 dark:text-teal-600 shrink-0" />}
+      {notification && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg bg-[#1A1A1A] text-white dark:bg-white dark:text-neutral-900 text-xs border border-neutral-800 dark:border-neutral-200 transition-all">
+          {notification.type === "success" && (
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
+          )}
+          {notification.type === "error" && (
+            <AlertCircle className="w-4 h-4 text-rose-400 dark:text-rose-600 shrink-0" />
+          )}
+          {notification.type === "info" && (
+            <Info className="w-4 h-4 text-[#F15A29] shrink-0" />
+          )}
           <span className="font-medium">{notification.message}</span>
-        </div>}
-    </div>;
+        </div>
+      )}
+    </div>
+  );
 };
+
 function App() {
-  return <AuthProvider>
+  return (
+    <AuthProvider>
       <AppContent />
-    </AuthProvider>;
+    </AuthProvider>
+  );
 }
-export {
-  App as default
-};
+
+export { App as default };

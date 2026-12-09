@@ -13,13 +13,13 @@ import {
   EyeOff,
   AlertCircle
 } from "lucide-react";
-const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
+const AuthModal = ({ isOpen, onClose, onSwitchToFullPage, onSuccessRedirect }) => {
   const { loginWithEmail, registerUser, loginAsDemoUser } = useAuth();
   const [tab, setTab] = useState("signin");
   const [selectedRole, setSelectedRole] = useState("student");
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("alex.chen@apex.edu");
-  const [password, setPassword] = useState("demo123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [organization, setOrganization] = useState("");
   const [degree, setDegree] = useState("B.Tech Computer Science");
@@ -30,16 +30,6 @@ const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
   if (!isOpen) return null;
   const handleSelectRole = (role) => {
     setSelectedRole(role);
-    if (tab === "signin") {
-      const emailMap = {
-        student: "alex.chen@apex.edu",
-        tpo: "dr.vance@stanford-tech.edu",
-        recruiter: "marcus.chen@novatech.io",
-        admin: "admin@nexuscollab.org"
-      };
-      setEmail(emailMap[role] || "alex.chen@apex.edu");
-      setPassword("demo123");
-    }
   };
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -50,6 +40,7 @@ const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
         const res = await loginWithEmail(email, password);
         if (res.success) {
           onClose();
+          if (onSuccessRedirect) onSuccessRedirect();
         } else {
           setErrorMessage(res.error || "Authentication failed. Please verify credentials.");
         }
@@ -63,10 +54,11 @@ const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
           degree: selectedRole === "student" ? degree : void 0,
           gpa: selectedRole === "student" ? Number(gpa) : void 0,
           skills: skillsList,
-          password: password || "demo123"
+          password
         });
         if (res.success) {
           onClose();
+          if (onSuccessRedirect) onSuccessRedirect();
         } else {
           setErrorMessage(res.error || "Registration failed.");
         }
@@ -82,6 +74,7 @@ const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
     await loginAsDemoUser(targetRole);
     setIsLoading(false);
     onClose();
+    if (onSuccessRedirect) onSuccessRedirect();
   };
   return <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
       <motion.div
@@ -97,7 +90,7 @@ const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
         <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              {tab === "signin" ? "Sign In to NexusCollab" : "Create Verified Portal Account"}
+              {tab === "signin" ? "Sign In to uniBridge" : "Create uniBridge Account"}
             </h2>
             <p className="text-[11px] text-slate-500">
               Institutional placement & corporate recruitment gateway
@@ -123,7 +116,7 @@ const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
   >
               <GraduationCap className="w-4 h-4 mx-auto text-teal-600 mb-1" />
               <span className="font-semibold text-slate-900 dark:text-white block">Student</span>
-              <span className="text-[10px] text-slate-400 block">Alex Chen</span>
+              <span className="text-[10px] text-slate-400 block">Aarav Sharma</span>
             </button>
             <button
     type="button"
@@ -132,7 +125,7 @@ const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
   >
               <Building2 className="w-4 h-4 mx-auto text-amber-600 mb-1" />
               <span className="font-semibold text-slate-900 dark:text-white block">Univ TPO</span>
-              <span className="text-[10px] text-slate-400 block">Dr. Vance</span>
+              <span className="text-[10px] text-slate-400 block">Prof. Harpreet</span>
             </button>
             <button
     type="button"
@@ -141,7 +134,7 @@ const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
   >
               <Briefcase className="w-4 h-4 mx-auto text-blue-600 mb-1" />
               <span className="font-semibold text-slate-900 dark:text-white block">Recruiter</span>
-              <span className="text-[10px] text-slate-400 block">Marcus Chen</span>
+              <span className="text-[10px] text-slate-400 block">Ananya Iyer</span>
             </button>
           </div>
         </div>
@@ -272,7 +265,7 @@ const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
     required
     value={email}
     onChange={(e) => setEmail(e.target.value)}
-    placeholder="e.g. alex.chen@apex.edu"
+    placeholder="e.g. aarav.sharma@cu.edu.in"
     className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-slate-900 dark:focus:ring-white"
   />
             </div>
@@ -305,7 +298,7 @@ const AuthModal = ({ isOpen, onClose, onSwitchToFullPage }) => {
     whileTap={{ scale: 0.99 }}
     type="submit"
     disabled={isLoading}
-    className="w-full py-2.5 font-semibold text-white bg-slate-900 dark:bg-white dark:text-slate-900 rounded-lg hover:bg-slate-800 dark:hover:bg-slate-100 transition-colors shadow-xs disabled:opacity-50 mt-2"
+    className="w-full py-2.5 font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl transition-colors shadow-xs disabled:opacity-50 mt-2"
   >
             {isLoading ? "Authenticating..." : tab === "signin" ? "Sign In to Portal" : "Register & Proceed"}
           </motion.button>

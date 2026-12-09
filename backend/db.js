@@ -12,9 +12,219 @@ function hashPassword(password) {
 const DATA_DIR = path.resolve(import.meta.dirname, "data");
 const SEED_FILE = path.join(DATA_DIR, "portal-database.json");
 
+const USER_JSONB_COLS = new Set(["skills", "targetRoles"]);
+const USER_UPDATABLE_COLS = {
+  name: "name",
+  organization: "organization",
+  department: "department",
+  title: "title",
+  degree: "degree",
+  gpa: "gpa",
+  graduationYear: "graduationYear",
+  phone: "phone",
+  linkedin: "linkedin",
+  github: "github",
+  bio: "bio",
+  avatar: "avatar",
+  skills: "skills",
+  targetRoles: "targetRoles",
+  resumeText: "resumeText",
+  placementStatus: "placementStatus",
+  internshipStatus: "internshipStatus",
+  verified: "verified"
+};
+
+const JOB_JSONB_COLS = new Set(["requiredSkills", "preferredSkills", "eligibleBatches", "responsibilities", "perks"]);
+const JOB_UPDATABLE_COLS = {
+  title: "title",
+  roleType: "roleType",
+  department: "department",
+  location: "location",
+  workMode: "workMode",
+  stipendOrSalary: "stipendOrSalary",
+  duration: "duration",
+  requiredSkills: "requiredSkills",
+  preferredSkills: "preferredSkills",
+  minGpa: "minGpa",
+  eligibleBatches: "eligibleBatches",
+  deadline: "deadline",
+  openings: "openings",
+  description: "description",
+  responsibilities: "responsibilities",
+  perks: "perks",
+  status: "status"
+};
+
+const APP_JSONB_COLS = new Set(["studentSkills"]);
+const APP_UPDATABLE_COLS = {
+  status: "status",
+  aiMatchScore: "aiMatchScore",
+  aiMatchRationale: "aiMatchRationale",
+  coverNote: "coverNote",
+  interviewDate: "interviewDate",
+  interviewTime: "interviewTime",
+  interviewMode: "interviewMode",
+  notes: "notes"
+};
+
+function mapUser(row) {
+  if (!row) return void 0;
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    role: row.role,
+    organization: row.organization,
+    department: row.department,
+    title: row.title,
+    degree: row.degree,
+    gpa: row.gpa,
+    graduationYear: row.graduationYear ?? row.graduationyear,
+    phone: row.phone,
+    linkedin: row.linkedin,
+    github: row.github,
+    bio: row.bio,
+    verified: row.verified,
+    passwordHash: row.passwordHash ?? row.passwordhash,
+    studentId: row.studentId ?? row.studentid,
+    rollNumber: row.rollNumber ?? row.rollnumber,
+    registrationNumber: row.registrationNumber ?? row.registrationnumber,
+    dateOfBirth: row.dateOfBirth ?? row.dateofbirth,
+    gender: row.gender,
+    address: row.address,
+    currentYear: row.currentYear ?? row.currentyear,
+    currentSemester: row.currentSemester ?? row.currentsemester,
+    section: row.section,
+    admissionYear: row.admissionYear ?? row.admissionyear,
+    batch: row.batch,
+    enrollmentDate: row.enrollmentDate ?? row.enrollmentdate,
+    academicStatus: row.academicStatus ?? row.academicstatus,
+    guardianName: row.guardianName ?? row.guardianname,
+    guardianRelationship: row.guardianRelationship ?? row.guardianrelationship,
+    guardianPhone: row.guardianPhone ?? row.guardianphone,
+    guardianEmail: row.guardianEmail ?? row.guardianemail,
+    attendance: row.attendance,
+    placementStatus: row.placementStatus ?? row.placementstatus,
+    internshipStatus: row.internshipStatus ?? row.internshipstatus,
+    demoData: row.demoData ?? row.demodata,
+    avatar: row.avatar,
+    skills: Array.isArray(row.skills) ? row.skills : [],
+    targetRoles: Array.isArray(row.targetRoles ?? row.targetroles) ? (row.targetRoles ?? row.targetroles) : [],
+    resumeText: row.resumeText ?? row.resumetext
+  };
+}
+
+function mapJob(row) {
+  if (!row) return void 0;
+  return {
+    id: row.id,
+    recruiterId: row.recruiterId ?? row.recruiterid,
+    companyName: row.companyName ?? row.companyname,
+    companyLogo: row.companyLogo ?? row.companylogo,
+    title: row.title,
+    roleType: row.roleType ?? row.roletype,
+    department: row.department,
+    location: row.location,
+    workMode: row.workMode ?? row.workmode,
+    stipendOrSalary: row.stipendOrSalary ?? row.stipendorsalary,
+    duration: row.duration,
+    requiredSkills: Array.isArray(row.requiredSkills ?? row.requiredskills) ? (row.requiredSkills ?? row.requiredskills) : [],
+    preferredSkills: Array.isArray(row.preferredSkills ?? row.preferredskills) ? (row.preferredSkills ?? row.preferredskills) : [],
+    minGpa: row.minGpa ?? row.mingpa,
+    eligibleBatches: Array.isArray(row.eligibleBatches ?? row.eligiblebatches) ? (row.eligibleBatches ?? row.eligiblebatches) : [],
+    deadline: row.deadline,
+    openings: row.openings,
+    applicantsCount: row.applicantsCount ?? row.applicantscount ?? 0,
+    description: row.description,
+    responsibilities: Array.isArray(row.responsibilities) ? row.responsibilities : [],
+    perks: Array.isArray(row.perks) ? row.perks : [],
+    status: row.status,
+    createdAt: row.createdAt ?? row.createdat
+  };
+}
+
+function mapApplication(row) {
+  if (!row) return void 0;
+  return {
+    id: row.id,
+    jobId: row.jobId ?? row.jobid,
+    studentId: row.studentId ?? row.studentid,
+    studentName: row.studentName ?? row.studentname,
+    studentEmail: row.studentEmail ?? row.studentemail,
+    studentUniversity: row.studentUniversity ?? row.studentuniversity,
+    studentDegree: row.studentDegree ?? row.studentdegree,
+    studentGpa: row.studentGpa ?? row.studentgpa,
+    studentSkills: Array.isArray(row.studentSkills ?? row.studentskills) ? (row.studentSkills ?? row.studentskills) : [],
+    jobTitle: row.jobTitle ?? row.jobtitle,
+    companyName: row.companyName ?? row.companyname,
+    roleType: row.roleType ?? row.roletype,
+    appliedDate: row.appliedDate ?? row.applieddate,
+    status: row.status,
+    aiMatchScore: row.aiMatchScore ?? row.aimatchscore,
+    aiMatchRationale: row.aiMatchRationale ?? row.aimatchrationale,
+    coverNote: row.coverNote ?? row.covernote,
+    resumeSnippet: row.resumeSnippet ?? row.resumesnippet,
+    interviewDate: row.interviewDate ?? row.interviewdate,
+    interviewTime: row.interviewTime ?? row.interviewtime,
+    interviewMode: row.interviewMode ?? row.interviewmode,
+    notes: row.notes
+  };
+}
+
+function mapPartnership(row) {
+  if (!row) return void 0;
+  return {
+    id: row.id,
+    universityName: row.universityName ?? row.universityname,
+    companyName: row.companyName ?? row.companyname,
+    mouTitle: row.mouTitle ?? row.moutitle,
+    signedDate: row.signedDate ?? row.signeddate,
+    validUntil: row.validUntil ?? row.validuntil,
+    focusAreas: Array.isArray(row.focusAreas ?? row.focusareas) ? (row.focusAreas ?? row.focusareas) : [],
+    studentInternshipsCommitted: row.studentInternshipsCommitted ?? row.studentinternshipscommitted,
+    researchBudget: row.researchBudget ?? row.researchbudget,
+    status: row.status,
+    keyContact: row.keyContact ?? row.keycontact,
+    highlights: Array.isArray(row.highlights) ? row.highlights : []
+  };
+}
+
+function mapDrive(row) {
+  if (!row) return void 0;
+  return {
+    id: row.id,
+    companyName: row.companyName ?? row.companyname,
+    driveTitle: row.driveTitle ?? row.drivetitle,
+    date: row.date,
+    targetDepartments: Array.isArray(row.targetDepartments ?? row.targetdepartments) ? (row.targetDepartments ?? row.targetdepartments) : [],
+    eligibleCount: row.eligibleCount ?? row.eligiblecount,
+    registeredCount: row.registeredCount ?? row.registeredcount,
+    rounds: Array.isArray(row.rounds) ? row.rounds : [],
+    venue: row.venue,
+    status: row.status,
+    packageOffered: row.packageOffered ?? row.packageoffered
+  };
+}
+
+function mapStats(row) {
+  if (!row) return {};
+  return {
+    id: row.id,
+    totalStudentsRegistered: row.totalStudentsRegistered ?? row.totalstudentsregistered,
+    placementPercentage: row.placementPercentage ?? row.placementpercentage,
+    avgPackageLPA: row.avgPackageLPA ?? row.avgpackagelpa,
+    highestPackageLPA: row.highestPackageLPA ?? row.highestpackagelpa,
+    activeHiringPartners: row.activeHiringPartners ?? row.activehiringpartners,
+    totalOffersExtended: row.totalOffersExtended ?? row.totaloffersextended,
+    totalActiveMoUs: row.totalActiveMoUs ?? row.totalactivemous,
+    internshipsCompleted: row.internshipsCompleted ?? row.internshipscompleted
+  };
+}
+
 class DatabaseService {
   pool = null;
   connected = false;
+  connectPromise = null;
   isUsingPostgres = false;
   localData = {
     users: [],
@@ -62,6 +272,18 @@ class DatabaseService {
 
   async connect() {
     if (this.connected && this.pool) return this.pool;
+    if (this.connectPromise) return this.connectPromise;
+
+    this.connectPromise = this._doConnect();
+    try {
+      return await this.connectPromise;
+    } finally {
+      this.connectPromise = null;
+    }
+  }
+
+  async _doConnect() {
+    if (this.connected && this.pool) return this.pool;
 
     const databaseUrl = config.databaseUrl || process.env.DATABASE_URL;
     if (!databaseUrl) {
@@ -81,6 +303,10 @@ class DatabaseService {
         idleTimeoutMillis: 30000
       });
 
+      this.pool.on("error", (err) => {
+        console.warn("⚠️ Unexpected PostgreSQL pool error:", err.message);
+      });
+
       // Test connection
       const client = await this.pool.connect();
       client.release();
@@ -95,6 +321,10 @@ class DatabaseService {
     } catch (err) {
       console.warn("⚠️ PostgreSQL connection failed:", err.message);
       console.log("ℹ️ Falling back to local JSON database (backend/data/portal-database.json).");
+      if (this.pool) {
+        await this.pool.end().catch(() => {});
+        this.pool = null;
+      }
       this.isUsingPostgres = false;
       this.connected = true;
       return null;
@@ -370,7 +600,7 @@ class DatabaseService {
 
   stripHash(user) {
     if (!user) return void 0;
-    const { passwordHash: _, ...rest } = user;
+    const { passwordHash: _h1, passwordhash: _h2, ...rest } = user;
     return rest;
   }
 
@@ -379,7 +609,7 @@ class DatabaseService {
     if (this.isUsingPostgres && this.pool) {
       try {
         const { rows } = await this.pool.query("SELECT * FROM users");
-        return rows.map((u) => this.stripHash(u));
+        return rows.map((u) => this.stripHash(mapUser(u)));
       } catch (err) {
         console.warn("Postgres getUsers failed, using local data:", err.message);
       }
@@ -392,7 +622,8 @@ class DatabaseService {
     if (this.isUsingPostgres && this.pool) {
       try {
         const { rows } = await this.pool.query("SELECT * FROM users WHERE id = $1", [id]);
-        if (rows[0]) return this.stripHash(rows[0]);
+        if (rows[0]) return this.stripHash(mapUser(rows[0]));
+        return void 0;
       } catch (err) {
         console.warn("Postgres getUserById failed, using local data:", err.message);
       }
@@ -407,7 +638,8 @@ class DatabaseService {
     if (this.isUsingPostgres && this.pool) {
       try {
         const { rows } = await this.pool.query("SELECT * FROM users WHERE LOWER(email) = $1", [normalized]);
-        if (rows[0]) return rows[0];
+        if (rows[0]) return mapUser(rows[0]);
+        return void 0;
       } catch (err) {
         console.warn("Postgres getUserByEmail failed, using local data:", err.message);
       }
@@ -458,41 +690,53 @@ class DatabaseService {
 
   async updateUser(id, updates) {
     await this.connect();
+    const safeUpdates = {};
+    for (const [k, v] of Object.entries(updates || {})) {
+      if (USER_UPDATABLE_COLS[k] && v !== void 0) {
+        safeUpdates[k] = v;
+      }
+    }
     const localIdx = this.localData.users.findIndex((u) => u.id === id);
     if (this.isUsingPostgres && this.pool) {
       try {
         const current = await this.pool.query("SELECT * FROM users WHERE id = $1", [id]);
         if (current.rows[0]) {
-          const cur = current.rows[0];
-          const updated = { ...cur, ...updates, id: cur.id, role: cur.role, email: cur.email };
-          const keys = Object.keys(updates);
+          const cur = mapUser(current.rows[0]);
+          const updated = { ...cur, ...safeUpdates, id: cur.id, role: cur.role, email: cur.email };
+          const keys = Object.keys(safeUpdates);
           if (keys.length > 0) {
-            const setClause = keys.map((k, i) => `${k} = $${i + 2}`).join(", ");
+            const setClause = keys.map((k, i) => {
+              const col = USER_UPDATABLE_COLS[k];
+              return USER_JSONB_COLS.has(k) ? `${col} = $${i + 2}::jsonb` : `${col} = $${i + 2}`;
+            }).join(", ");
             const values = keys.map((k) => {
-              const v = updates[k];
-              if (Array.isArray(v)) return JSON.stringify(v);
+              const v = safeUpdates[k];
+              if (USER_JSONB_COLS.has(k) || Array.isArray(v)) return JSON.stringify(v);
               return v;
             });
             await this.pool.query(`UPDATE users SET ${setClause} WHERE id = $1`, [id, ...values]);
           }
-          if (localIdx >= 0) this.localData.users[localIdx] = { ...this.localData.users[localIdx], ...updates };
+          if (localIdx >= 0) this.localData.users[localIdx] = { ...this.localData.users[localIdx], ...safeUpdates };
           return this.stripHash(updated);
         }
+        return null;
       } catch (err) {
         console.warn("Postgres updateUser failed, updating local data:", err.message);
       }
     }
 
     if (localIdx >= 0) {
-      this.localData.users[localIdx] = { ...this.localData.users[localIdx], ...updates };
+      this.localData.users[localIdx] = { ...this.localData.users[localIdx], ...safeUpdates };
       return this.stripHash(this.localData.users[localIdx]);
     }
     return null;
   }
 
   verifyPassword(user, plainText) {
-    if (!user) return false;
-    return user.passwordHash === hashPassword(plainText) || plainText === "demo123";
+    if (!user || !plainText) return false;
+    const storedHash = user.passwordHash || user.passwordhash;
+    if (!storedHash) return false;
+    return storedHash === hashPassword(plainText);
   }
 
   async getJobs() {
@@ -500,7 +744,7 @@ class DatabaseService {
     if (this.isUsingPostgres && this.pool) {
       try {
         const { rows } = await this.pool.query("SELECT * FROM jobs ORDER BY createdAt DESC");
-        return rows;
+        return rows.map(mapJob);
       } catch (err) {
         console.warn("Postgres getJobs failed, using local data:", err.message);
       }
@@ -513,7 +757,8 @@ class DatabaseService {
     if (this.isUsingPostgres && this.pool) {
       try {
         const { rows } = await this.pool.query("SELECT * FROM jobs WHERE id = $1", [id]);
-        if (rows[0]) return rows[0];
+        if (rows[0]) return mapJob(rows[0]);
+        return void 0;
       } catch (err) {
         console.warn("Postgres getJobById failed, using local data:", err.message);
       }
@@ -557,33 +802,43 @@ class DatabaseService {
 
   async updateJob(id, updates) {
     await this.connect();
+    const safeUpdates = {};
+    for (const [k, v] of Object.entries(updates || {})) {
+      if (JOB_UPDATABLE_COLS[k] && v !== void 0) {
+        safeUpdates[k] = v;
+      }
+    }
     const localIdx = this.localData.jobs.findIndex((j) => j.id === id);
     if (this.isUsingPostgres && this.pool) {
       try {
         const existing = await this.pool.query("SELECT * FROM jobs WHERE id = $1", [id]);
         if (existing.rows[0]) {
-          const cur = existing.rows[0];
-          const updated = { ...cur, ...updates };
-          const keys = Object.keys(updates);
+          const cur = mapJob(existing.rows[0]);
+          const updated = { ...cur, ...safeUpdates };
+          const keys = Object.keys(safeUpdates);
           if (keys.length > 0) {
-            const setClause = keys.map((k, i) => `${k} = $${i + 2}`).join(", ");
+            const setClause = keys.map((k, i) => {
+              const col = JOB_UPDATABLE_COLS[k];
+              return JOB_JSONB_COLS.has(k) ? `${col} = $${i + 2}::jsonb` : `${col} = $${i + 2}`;
+            }).join(", ");
             const values = keys.map((k) => {
-              const v = updates[k];
-              if (Array.isArray(v)) return JSON.stringify(v);
+              const v = safeUpdates[k];
+              if (JOB_JSONB_COLS.has(k) || Array.isArray(v)) return JSON.stringify(v);
               return v;
             });
             await this.pool.query(`UPDATE jobs SET ${setClause} WHERE id = $1`, [id, ...values]);
           }
-          if (localIdx >= 0) this.localData.jobs[localIdx] = { ...this.localData.jobs[localIdx], ...updates };
+          if (localIdx >= 0) this.localData.jobs[localIdx] = { ...this.localData.jobs[localIdx], ...safeUpdates };
           return updated;
         }
+        return null;
       } catch (err) {
         console.warn("Postgres updateJob failed, updating local data:", err.message);
       }
     }
 
     if (localIdx >= 0) {
-      this.localData.jobs[localIdx] = { ...this.localData.jobs[localIdx], ...updates };
+      this.localData.jobs[localIdx] = { ...this.localData.jobs[localIdx], ...safeUpdates };
       return this.localData.jobs[localIdx];
     }
     return null;
@@ -620,7 +875,7 @@ class DatabaseService {
         if (filter?.recruiterCompany) { query.push(`companyName ILIKE $${i++}`); values.push(`%${filter.recruiterCompany}%`); }
         const where = query.length ? `WHERE ${query.join(" AND ")}` : "";
         const { rows } = await this.pool.query(`SELECT * FROM applications ${where} ORDER BY appliedDate DESC`, values);
-        return rows;
+        return rows.map(mapApplication);
       } catch (err) {
         console.warn("Postgres getApplications failed, using local data:", err.message);
       }
@@ -632,6 +887,20 @@ class DatabaseService {
       if (filter?.recruiterCompany && !a.companyName?.toLowerCase().includes(filter.recruiterCompany.toLowerCase())) return false;
       return true;
     });
+  }
+
+  async getApplicationById(id) {
+    await this.connect();
+    if (this.isUsingPostgres && this.pool) {
+      try {
+        const { rows } = await this.pool.query("SELECT * FROM applications WHERE id = $1", [id]);
+        if (rows[0]) return mapApplication(rows[0]);
+        return void 0;
+      } catch (err) {
+        console.warn("Postgres getApplicationById failed, using local data:", err.message);
+      }
+    }
+    return this.localData.applications.find((a) => a.id === id);
   }
 
   async createApplication(appData) {
@@ -646,8 +915,18 @@ class DatabaseService {
     };
 
     if (this.isUsingPostgres && this.pool) {
+      const client = await this.pool.connect();
       try {
-        await this.pool.query(
+        await client.query("BEGIN");
+        const dup = await client.query(
+          "SELECT * FROM applications WHERE studentId = $1 AND jobId = $2 LIMIT 1",
+          [appData.studentId, appData.jobId]
+        );
+        if (dup.rows[0]) {
+          await client.query("ROLLBACK");
+          return mapApplication(dup.rows[0]);
+        }
+        await client.query(
           `INSERT INTO applications (id, jobId, studentId, studentName, studentEmail, studentUniversity, studentDegree, studentGpa, studentSkills, jobTitle, companyName, roleType, appliedDate, status, aiMatchScore, aiMatchRationale, coverNote, resumeSnippet, interviewDate, interviewTime, interviewMode, notes)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
           [
@@ -659,9 +938,13 @@ class DatabaseService {
             newApp.interviewDate, newApp.interviewTime, newApp.interviewMode, newApp.notes
           ]
         );
-        await this.pool.query("UPDATE jobs SET applicantsCount = applicantsCount + 1 WHERE id = $1", [appData.jobId]);
+        await client.query("UPDATE jobs SET applicantsCount = COALESCE(applicantsCount, 0) + 1 WHERE id = $1", [appData.jobId]);
+        await client.query("COMMIT");
       } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
         console.warn("Postgres createApplication failed, saving to local data:", err.message);
+      } finally {
+        client.release();
       }
     }
 
@@ -673,33 +956,43 @@ class DatabaseService {
 
   async updateApplication(id, updates) {
     await this.connect();
+    const safeUpdates = {};
+    for (const [k, v] of Object.entries(updates || {})) {
+      if (APP_UPDATABLE_COLS[k] && v !== void 0) {
+        safeUpdates[k] = v;
+      }
+    }
     const localIdx = this.localData.applications.findIndex((a) => a.id === id);
     if (this.isUsingPostgres && this.pool) {
       try {
         const existing = await this.pool.query("SELECT * FROM applications WHERE id = $1", [id]);
         if (existing.rows[0]) {
-          const cur = existing.rows[0];
-          const updated = { ...cur, ...updates };
-          const keys = Object.keys(updates);
+          const cur = mapApplication(existing.rows[0]);
+          const updated = { ...cur, ...safeUpdates };
+          const keys = Object.keys(safeUpdates);
           if (keys.length > 0) {
-            const setClause = keys.map((k, i) => `${k} = $${i + 2}`).join(", ");
+            const setClause = keys.map((k, i) => {
+              const col = APP_UPDATABLE_COLS[k];
+              return APP_JSONB_COLS.has(k) ? `${col} = $${i + 2}::jsonb` : `${col} = $${i + 2}`;
+            }).join(", ");
             const values = keys.map((k) => {
-              const v = updates[k];
-              if (Array.isArray(v)) return JSON.stringify(v);
+              const v = safeUpdates[k];
+              if (APP_JSONB_COLS.has(k) || Array.isArray(v)) return JSON.stringify(v);
               return v;
             });
             await this.pool.query(`UPDATE applications SET ${setClause} WHERE id = $1`, [id, ...values]);
           }
-          if (localIdx >= 0) this.localData.applications[localIdx] = { ...this.localData.applications[localIdx], ...updates };
+          if (localIdx >= 0) this.localData.applications[localIdx] = { ...this.localData.applications[localIdx], ...safeUpdates };
           return updated;
         }
+        return null;
       } catch (err) {
         console.warn("Postgres updateApplication failed:", err.message);
       }
     }
 
     if (localIdx >= 0) {
-      this.localData.applications[localIdx] = { ...this.localData.applications[localIdx], ...updates };
+      this.localData.applications[localIdx] = { ...this.localData.applications[localIdx], ...safeUpdates };
       return this.localData.applications[localIdx];
     }
     return null;
@@ -710,7 +1003,7 @@ class DatabaseService {
     if (this.isUsingPostgres && this.pool) {
       try {
         const { rows } = await this.pool.query("SELECT * FROM partnerships");
-        return rows;
+        return rows.map(mapPartnership);
       } catch (err) {
         console.warn("Postgres getPartnerships failed, using local data:", err.message);
       }
@@ -751,7 +1044,7 @@ class DatabaseService {
     if (this.isUsingPostgres && this.pool) {
       try {
         const { rows } = await this.pool.query("SELECT * FROM drives");
-        return rows;
+        return rows.map(mapDrive);
       } catch (err) {
         console.warn("Postgres getDrives failed, using local data:", err.message);
       }
@@ -797,7 +1090,7 @@ class DatabaseService {
           this.pool.query("SELECT DISTINCT companyName AS c FROM jobs"),
           this.pool.query("SELECT count(*) AS c FROM partnerships WHERE status = 'active'")
         ]);
-        const statsDoc = statsResult.rows[0] || {};
+        const statsDoc = mapStats(statsResult.rows[0]);
         const studentCount = Number(studentResult.rows[0]?.c || 0);
         const jobCompanies = jobResult.rows.map((r) => r.c);
         const activeMoUs = Number(mouResult.rows[0]?.c || 0);

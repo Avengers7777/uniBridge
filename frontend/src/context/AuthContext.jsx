@@ -1,14 +1,39 @@
 import { createContext, useContext, useState, useEffect } from "react";
 const AuthContext = createContext(void 0);
+const getStoredAuth = () => {
+  try {
+    const localUser = localStorage.getItem("nexus_user");
+    const localToken = localStorage.getItem("nexus_token");
+    if (localUser && localToken) return { user: JSON.parse(localUser), token: localToken };
+    const sessionUser = sessionStorage.getItem("nexus_user");
+    const sessionToken = sessionStorage.getItem("nexus_token");
+    if (sessionUser && sessionToken) return { user: JSON.parse(sessionUser), token: sessionToken };
+  } catch {
+    return { user: null, token: null };
+  }
+  return { user: null, token: null };
+};
+
+const persistAuth = (userData, authToken, remember = true) => {
+  const target = remember ? localStorage : sessionStorage;
+  const other = remember ? sessionStorage : localStorage;
+  other.removeItem("nexus_user");
+  other.removeItem("nexus_token");
+  target.setItem("nexus_user", JSON.stringify(userData));
+  target.setItem("nexus_token", authToken);
+};
+
+const clearStoredAuth = () => {
+  localStorage.removeItem("nexus_user");
+  localStorage.removeItem("nexus_token");
+  sessionStorage.removeItem("nexus_user");
+  sessionStorage.removeItem("nexus_token");
+};
+
 const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem("nexus_user");
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const initialAuth = getStoredAuth();
+  const [user, setUser] = useState(initialAuth.user);
+  const [token, setToken] = useState(initialAuth.token);
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem("nexus_theme");
@@ -75,33 +100,30 @@ const AuthProvider = ({ children }) => {
     showNotification(`Font scale adjusted to ${scale}`, "info");
   };
   const loginAsDemoUser = async (targetRole) => {
-    const roleEmailMap = {
-      student: "aarav.sharma@cu.edu.in",
-      tpo: "tpo.director@lpu.co.in",
-      recruiter: "ananya.iyer@novatech.in",
-      admin: "admin@nexuscollab.org"
-    };
-    const email = roleEmailMap[targetRole];
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch("/api/auth/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password: "demo123" })
+        body: JSON.stringify({ role: targetRole })
       });
-      if (res.ok) {
-        const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.user && data.token) {
         setUser(data.user);
-        localStorage.setItem("nexus_user", JSON.stringify(data.user));
+        setToken(data.token);
+        persistAuth(data.user, data.token, true);
         showNotification(`Logged in as ${data.user.name} (${data.user.role.toUpperCase()})`, "success");
-      } else {
-        showNotification("Failed to switch demo account", "error");
+        return { success: true };
       }
+      const errMsg = data.error || "Failed to sign in to demo account";
+      showNotification(errMsg, "error");
+      return { success: false, error: errMsg };
     } catch (err) {
       console.error(err);
       showNotification("Network error switching account", "error");
+      return { success: false, error: err.message || "Network error" };
     }
   };
-  const loginWithEmail = async (email, password = "demo123") => {
+  const loginWithEmail = async (email, password, rememberMe = true) => {
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
@@ -113,7 +135,8 @@ const AuthProvider = ({ children }) => {
         return { success: false, error: data.error || "Login failed" };
       }
       setUser(data.user);
-      localStorage.setItem("nexus_user", JSON.stringify(data.user));
+      setToken(data.token);
+      persistAuth(data.user, data.token, rememberMe);
       showNotification(`Welcome back, ${data.user.name}!`, "success");
       return { success: true };
     } catch (err) {
@@ -132,17 +155,33 @@ const AuthProvider = ({ children }) => {
         return { success: false, error: data.error || "Registration failed" };
       }
       setUser(data.user);
-      localStorage.setItem("nexus_user", JSON.stringify(data.user));
+      setToken(data.token);
+      persistAuth(data.user, data.token, true);
       showNotification(`Account created successfully for ${data.user.name}!`, "success");
       return { success: true };
     } catch (err) {
       return { success: false, error: err.message || "Network error" };
     }
   };
+  const authFetch = async (url, options = {}) => {
+    const activeToken = token || localStorage.getItem("nexus_token") || sessionStorage.getItem("nexus_token");
+    const headers = {
+      ...(options.headers || {}),
+      ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {})
+    };
+    const res = await fetch(url, { ...options, headers });
+    if (res.status === 401 && user) {
+      setUser(null);
+      setToken(null);
+      clearStoredAuth();
+      showNotification("Session expired. Please sign in again.", "error");
+    }
+    return res;
+  };
   const updateCurrentUser = async (updates) => {
     if (!user) return;
     try {
-      const res = await fetch(`/api/auth/users/${user.id}`, {
+      const res = await authFetch(`/api/auth/users/${user.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates)
@@ -150,21 +189,29 @@ const AuthProvider = ({ children }) => {
       if (res.ok) {
         const data = await res.json();
         setUser(data.user);
-        localStorage.setItem("nexus_user", JSON.stringify(data.user));
+        const keepInLocal = !!localStorage.getItem("nexus_token");
+        persistAuth(data.user, token || localStorage.getItem("nexus_token") || sessionStorage.getItem("nexus_token"), keepInLocal);
         showNotification("Profile updated successfully", "success");
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showNotification(errData.error || "Failed to update profile", "error");
       }
     } catch (err) {
       console.error("Failed to update profile:", err);
+      showNotification("Network error updating profile", "error");
     }
   };
   const logout = () => {
     setUser(null);
-    localStorage.removeItem("nexus_user");
+    setToken(null);
+    clearStoredAuth();
     showNotification("Logged out successfully", "info");
   };
   return <AuthContext.Provider
     value={{
       user,
+      token,
+      authFetch,
       role: user?.role || "student",
       isAuthenticated: !!user,
       theme,

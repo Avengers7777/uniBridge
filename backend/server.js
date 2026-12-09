@@ -1,6 +1,7 @@
 import "./config.js";
 import { config } from "./config.js";
 import express from "express";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { dbService } from "./db.js";
@@ -12,6 +13,65 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = config.port;
 const isProduction = config.nodeEnv === "production";
+const ALLOWED_SELF_REGISTER_ROLES = new Set(["student", "tpo", "recruiter"]);
+const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function signToken(user) {
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: user.id,
+      role: user.role,
+      email: user.email,
+      organization: user.organization || "",
+      exp: Date.now() + TOKEN_TTL_MS
+    })
+  ).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", config.authSecret)
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+function verifyToken(token) {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expectedSig = crypto
+    .createHmac("sha256", config.authSecret)
+    .update(payload)
+    .digest("base64url");
+  if (sig.length !== expectedSig.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) return null;
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8"));
+    if (!decoded.sub || !decoded.exp || decoded.exp < Date.now()) return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+function requireAuth(req, res, next) {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const decoded = verifyToken(token);
+  if (!decoded) {
+    return res.status(401).json({ error: "Authentication required. Please sign in." });
+  }
+  req.user = decoded;
+  next();
+}
+
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.status(403).json({ error: "You do not have permission to perform this action." });
+    }
+    next();
+  };
+}
 
 // Middleware
 app.use(express.json({ limit: "10mb" }));
@@ -42,57 +102,91 @@ app.get("/api/health", (_req, res) => {
 app.post("/api/auth/login", async (req, res) => {
   try {
     const { email, password } = req.body;
-    if (!email) {
-      res.status(400).json({ error: "Email is required" });
+    if (!email || !password) {
+      res.status(400).json({ error: "Email and password are required." });
       return;
     }
     const user = await dbService.getUserByEmail(email);
-    if (!user) {
-      res.status(401).json({ error: "Invalid email or password" });
+    if (!user || !dbService.verifyPassword(user, password)) {
+      res.status(401).json({ error: "Invalid email or password." });
       return;
     }
-    if (password && !dbService.verifyPassword(user, password) && password !== "demo123") {
-      res.status(401).json({ error: "Invalid credentials" });
-      return;
-    }
-    const { passwordHash: _, ...profile } = user;
-    res.json({ user: profile, token: `nexus_token_${user.id}_${Date.now()}` });
+    const profile = dbService.stripHash(user);
+    const token = signToken(profile);
+    res.json({ user: profile, token });
   } catch (err) {
     res.status(500).json({ error: err.message || "Login failed" });
+  }
+});
+
+const DEMO_ROLE_EMAILS = {
+  student: "aarav.sharma@cu.edu.in",
+  tpo: "tpo.director@lpu.co.in",
+  recruiter: "ananya.iyer@novatech.in"
+};
+
+app.post("/api/auth/demo", async (req, res) => {
+  try {
+    if (process.env.ENABLE_DEMO_AUTH === "false") {
+      return res.status(403).json({ error: "Demo access is disabled in this environment." });
+    }
+    const { role } = req.body || {};
+    const demoEmail = DEMO_ROLE_EMAILS[role];
+    if (!demoEmail) {
+      return res.status(400).json({ error: "Invalid demo role requested." });
+    }
+    const user = await dbService.getUserByEmail(demoEmail);
+    if (!user) {
+      return res.status(404).json({ error: "Demo account not found." });
+    }
+    const profile = dbService.stripHash(user);
+    const token = signToken(profile);
+    res.json({ user: profile, token });
+  } catch (err) {
+    res.status(500).json({ error: err.message || "Demo login failed" });
   }
 });
 
 app.post("/api/auth/register", async (req, res) => {
   try {
     const { name, email, role, organization, degree, gpa, skills, targetRoles, password } = req.body;
-    if (!name || !email || !role || !organization) {
-      res.status(400).json({ error: "Name, email, role, and organization are required." });
+    if (!name || !email || !role || !organization || !password) {
+      res.status(400).json({ error: "Name, email, role, organization, and password are required." });
+      return;
+    }
+    if (!ALLOWED_SELF_REGISTER_ROLES.has(role)) {
+      res.status(403).json({ error: "Self-registration is only permitted for student, tpo, or recruiter roles." });
+      return;
+    }
+    if (String(password).length < 4) {
+      res.status(400).json({ error: "Password must be at least 4 characters long." });
       return;
     }
     const existing = await dbService.getUserByEmail(email);
     if (existing) {
-      res.status(400).json({ error: "An account with this email already exists." });
+      res.status(409).json({ error: "An account with this email already exists." });
       return;
     }
     const newUser = await dbService.createUser({
-      name,
-      email,
+      name: String(name).trim(),
+      email: String(email).trim().toLowerCase(),
       role,
-      organization,
+      organization: String(organization).trim(),
       degree: degree || "Bachelor of Science / Technology",
-      gpa: gpa ? Number(gpa) : 3.5,
+      gpa: gpa !== void 0 && gpa !== "" ? Number(gpa) : 3.5,
       skills: Array.isArray(skills) ? skills : [],
       targetRoles: Array.isArray(targetRoles) ? targetRoles : ["Software Engineer"],
       verified: true,
-      password: password || "demo123"
+      password
     });
-    res.status(201).json({ user: newUser, token: `nexus_token_${newUser.id}_${Date.now()}` });
+    const token = signToken(newUser);
+    res.status(201).json({ user: newUser, token });
   } catch (err) {
     res.status(500).json({ error: err.message || "Registration failed" });
   }
 });
 
-app.get("/api/auth/users", async (_req, res) => {
+app.get("/api/auth/users", requireAuth, requireRole("tpo", "admin"), async (_req, res) => {
   try {
     const users = await dbService.getUsers();
     res.json({ users });
@@ -101,8 +195,11 @@ app.get("/api/auth/users", async (_req, res) => {
   }
 });
 
-app.get("/api/auth/users/:id", async (req, res) => {
+app.get("/api/auth/users/:id", requireAuth, async (req, res) => {
   try {
+    if (req.user.sub !== req.params.id && !["tpo", "admin"].includes(req.user.role)) {
+      return res.status(403).json({ error: "Forbidden" });
+    }
     const user = await dbService.getUserById(req.params.id);
     if (!user) {
       res.status(404).json({ error: "User not found" });
@@ -114,8 +211,11 @@ app.get("/api/auth/users/:id", async (req, res) => {
   }
 });
 
-app.patch("/api/auth/users/:id", async (req, res) => {
+app.patch("/api/auth/users/:id", requireAuth, async (req, res) => {
   try {
+    if (req.user.sub !== req.params.id && !["tpo", "admin"].includes(req.user.role)) {
+      return res.status(403).json({ error: "You can only update your own profile." });
+    }
     const updated = await dbService.updateUser(req.params.id, req.body);
     if (!updated) {
       res.status(404).json({ error: "User not found" });
@@ -137,7 +237,7 @@ app.get("/api/jobs", async (_req, res) => {
   }
 });
 
-app.post("/api/jobs", async (req, res) => {
+app.post("/api/jobs", requireAuth, requireRole("recruiter", "tpo", "admin"), async (req, res) => {
   try {
     const { title, companyName, roleType, stipendOrSalary, requiredSkills } = req.body;
     if (!title || !companyName || !roleType || !stipendOrSalary) {
@@ -146,6 +246,7 @@ app.post("/api/jobs", async (req, res) => {
     }
     const newJob = await dbService.createJob({
       ...req.body,
+      recruiterId: req.user.role === "recruiter" ? req.user.sub : (req.body.recruiterId || req.user.sub),
       requiredSkills: Array.isArray(requiredSkills) ? requiredSkills : [],
       preferredSkills: Array.isArray(req.body.preferredSkills) ? req.body.preferredSkills : [],
       eligibleBatches: Array.isArray(req.body.eligibleBatches) ? req.body.eligibleBatches : ["2026"],
@@ -161,21 +262,33 @@ app.post("/api/jobs", async (req, res) => {
   }
 });
 
-app.patch("/api/jobs/:id", async (req, res) => {
+app.patch("/api/jobs/:id", requireAuth, requireRole("recruiter", "tpo", "admin"), async (req, res) => {
   try {
-    const updated = await dbService.updateJob(req.params.id, req.body);
-    if (!updated) {
+    const existing = await dbService.getJobById(req.params.id);
+    if (!existing) {
       res.status(404).json({ error: "Job not found" });
       return;
     }
+    if (req.user.role === "recruiter" && existing.recruiterId && existing.recruiterId !== req.user.sub) {
+      return res.status(403).json({ error: "You can only modify your own job postings." });
+    }
+    const updated = await dbService.updateJob(req.params.id, req.body);
     res.json({ job: updated });
   } catch (err) {
     res.status(500).json({ error: err.message || "Failed to update job" });
   }
 });
 
-app.delete("/api/jobs/:id", async (req, res) => {
+app.delete("/api/jobs/:id", requireAuth, requireRole("recruiter", "tpo", "admin"), async (req, res) => {
   try {
+    const existing = await dbService.getJobById(req.params.id);
+    if (!existing) {
+      res.status(404).json({ error: "Job not found" });
+      return;
+    }
+    if (req.user.role === "recruiter" && existing.recruiterId && existing.recruiterId !== req.user.sub) {
+      return res.status(403).json({ error: "You can only delete your own job postings." });
+    }
     const success = await dbService.deleteJob(req.params.id);
     res.json({ success });
   } catch (err) {
@@ -184,27 +297,44 @@ app.delete("/api/jobs/:id", async (req, res) => {
 });
 
 // Applications endpoints
-app.get("/api/applications", async (req, res) => {
+app.get("/api/applications", requireAuth, async (req, res) => {
   try {
     const { studentId, jobId, recruiterCompany } = req.query;
-    const applications = await dbService.getApplications({ studentId, jobId, recruiterCompany });
+    const filter = { jobId };
+    if (req.user.role === "student") {
+      filter.studentId = req.user.sub;
+    } else {
+      if (studentId) filter.studentId = studentId;
+      if (recruiterCompany) filter.recruiterCompany = recruiterCompany;
+    }
+    const applications = await dbService.getApplications(filter);
     res.json({ applications });
   } catch (err) {
     res.status(500).json({ error: err.message || "Failed to fetch applications" });
   }
 });
 
-app.post("/api/applications", async (req, res) => {
+app.post("/api/applications", requireAuth, requireRole("student", "admin"), async (req, res) => {
   try {
-    const { jobId, studentId, studentName, studentEmail, studentUniversity, studentGpa, studentSkills, jobTitle, companyName, roleType, coverNote } = req.body;
+    const { jobId, studentName, studentEmail, studentUniversity, studentGpa, studentSkills, jobTitle, companyName, roleType, coverNote } = req.body;
+    const studentId = req.user.role === "student" ? req.user.sub : (req.body.studentId || req.user.sub);
     if (!jobId || !studentId) {
       res.status(400).json({ error: "jobId and studentId are required." });
       return;
     }
     const job = await dbService.getJobById(jobId);
+    if (!job) {
+      res.status(404).json({ error: "Job posting not found." });
+      return;
+    }
+    const existingApps = await dbService.getApplications({ studentId, jobId });
+    if (existingApps.length > 0) {
+      res.status(409).json({ error: "You have already applied to this position." });
+      return;
+    }
     let matchScore = 85;
     let rationale = "Strong applicant profile. Meets GPA eligibility criteria and core skill stack prerequisites.";
-    if (job && Array.isArray(studentSkills) && job.requiredSkills?.length > 0) {
+    if (Array.isArray(studentSkills) && job.requiredSkills?.length > 0) {
       const matchCount = job.requiredSkills.filter(
         (reqSkill) => studentSkills.some((s) => s.toLowerCase() === reqSkill.toLowerCase())
       ).length;
@@ -215,14 +345,14 @@ app.post("/api/applications", async (req, res) => {
       jobId,
       studentId,
       studentName: studentName || "Student Candidate",
-      studentEmail: studentEmail || "student@university.edu",
-      studentUniversity: studentUniversity || "Institute of Advanced Technology",
+      studentEmail: studentEmail || req.user.email || "student@university.edu",
+      studentUniversity: studentUniversity || req.user.organization || "Institute of Advanced Technology",
       studentDegree: req.body.studentDegree || "B.Tech Computer Science",
       studentGpa: studentGpa || 3.8,
       studentSkills: Array.isArray(studentSkills) ? studentSkills : [],
-      jobTitle: jobTitle || job?.title || "Engineering Role",
-      companyName: companyName || job?.companyName || "Corporate Partner",
-      roleType: roleType || job?.roleType || "internship",
+      jobTitle: jobTitle || job.title || "Engineering Role",
+      companyName: companyName || job.companyName || "Corporate Partner",
+      roleType: roleType || job.roleType || "internship",
       status: "applied",
       aiMatchScore: matchScore,
       aiMatchRationale: rationale,
@@ -235,13 +365,14 @@ app.post("/api/applications", async (req, res) => {
   }
 });
 
-app.patch("/api/applications/:id", async (req, res) => {
+app.patch("/api/applications/:id", requireAuth, requireRole("recruiter", "tpo", "admin"), async (req, res) => {
   try {
-    const updated = await dbService.updateApplication(req.params.id, req.body);
-    if (!updated) {
+    const existing = await dbService.getApplicationById(req.params.id);
+    if (!existing) {
       res.status(404).json({ error: "Application not found" });
       return;
     }
+    const updated = await dbService.updateApplication(req.params.id, req.body);
     res.json({ application: updated });
   } catch (err) {
     res.status(500).json({ error: err.message || "Failed to update application" });
@@ -258,7 +389,7 @@ app.get("/api/partnerships", async (_req, res) => {
   }
 });
 
-app.post("/api/partnerships", async (req, res) => {
+app.post("/api/partnerships", requireAuth, requireRole("tpo", "admin"), async (req, res) => {
   try {
     const { universityName, companyName, mouTitle, signedDate, validUntil, focusAreas, studentInternshipsCommitted, researchBudget } = req.body;
     if (!universityName || !companyName || !mouTitle) {
@@ -294,7 +425,7 @@ app.get("/api/drives", async (_req, res) => {
   }
 });
 
-app.post("/api/drives", async (req, res) => {
+app.post("/api/drives", requireAuth, requireRole("tpo", "admin"), async (req, res) => {
   try {
     const { companyName, driveTitle, date, venue, packageOffered } = req.body;
     if (!companyName || !driveTitle) {
@@ -392,6 +523,8 @@ async function findAvailablePort(startPort) {
 
 // Start server
 async function startServer() {
+  await dbService.connect();
+
   if (!isProduction) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({

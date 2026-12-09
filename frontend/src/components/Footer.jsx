@@ -1,58 +1,86 @@
-const Footer = () => {
-  return <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-12 text-xs text-slate-500 transition-colors">
+const Footer = ({ onOpenPrivacy, onOpenTerms }) => {
+  return (
+    <footer className="border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 py-10 text-xs text-neutral-500 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-          <div className="space-y-3">
-            <span className="text-sm font-bold text-slate-900 dark:text-white">NexusCollab</span>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Enterprise AI-guided academia-industry collaboration, verified skill-gap diagnostics, and institutional placement orchestration.
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-[#F15A29] text-white flex items-center justify-center font-bold text-xs">
+                U
+              </div>
+              <span className="text-sm font-bold text-neutral-900 dark:text-white">
+                uniBridge
+              </span>
+            </div>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
+              University placement, skill tracking, and campus recruitment management platform.
             </p>
           </div>
 
           <div>
-            <span className="font-semibold text-slate-900 dark:text-white block mb-2.5">Stakeholder Portals</span>
-            <ul className="space-y-1.5 text-slate-600 dark:text-slate-400">
-              <li>Student Placement Hub</li>
-              <li>University TPO Placement Cell</li>
-              <li>Corporate Recruiter Console</li>
-              <li>Consortium Governance & Audit</li>
+            <span className="font-semibold text-neutral-900 dark:text-white block mb-2.5">
+              Workspaces
+            </span>
+            <ul className="space-y-1.5 text-neutral-600 dark:text-neutral-400">
+              <li>Student Portal</li>
+              <li>TPO Placement Cell</li>
+              <li>Recruiter Console</li>
             </ul>
           </div>
 
           <div>
-            <span className="font-semibold text-slate-900 dark:text-white block mb-2.5">Governance & Standards</span>
-            <ul className="space-y-1.5 text-slate-600 dark:text-slate-400">
-              <li>Institutional Accreditation Alignment</li>
-              <li>Verified Academic Credentials</li>
-              <li>Corporate MoU Standardization</li>
-              <li>Zero-Trust Data Protection</li>
+            <span className="font-semibold text-neutral-900 dark:text-white block mb-2.5">
+              Platform
+            </span>
+            <ul className="space-y-1.5 text-neutral-600 dark:text-neutral-400">
+              <li>Skill-Gap Diagnostics</li>
+              <li>Campus Drives</li>
+              <li>Corporate MoUs</li>
             </ul>
           </div>
 
           <div>
-            <span className="font-semibold text-slate-900 dark:text-white block mb-2.5">Accessibility & Inclusivity</span>
-            <ul className="space-y-1.5 text-slate-600 dark:text-slate-400">
-              <li>WCAG 2.1 AAA High-Contrast Certified</li>
-              <li>Full Screen-Reader Navigable</li>
-              <li>Scalable Display Sizing</li>
-              <li>Keyboard Interactive Navigation</li>
+            <span className="font-semibold text-neutral-900 dark:text-white block mb-2.5">
+              Legal
+            </span>
+            <ul className="space-y-1.5 text-neutral-600 dark:text-neutral-400">
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenPrivacy}
+                  className="hover:text-[#F15A29] transition-colors"
+                >
+                  Privacy Policy
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenTerms}
+                  className="hover:text-[#F15A29] transition-colors"
+                >
+                  Terms and Conditions
+                </button>
+              </li>
             </ul>
           </div>
         </div>
 
-        <div className="pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-400">
-          <p>© 2026 NexusCollab Consortium. All institutional rights reserved.</p>
+        <div className="pt-6 border-t border-neutral-100 dark:border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-neutral-400">
+          <p>© 2026 uniBridge. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            <span>Academic Privacy Policy</span>
+            <button type="button" onClick={onOpenPrivacy} className="hover:text-neutral-700 dark:hover:text-neutral-200">
+              Privacy Policy
+            </button>
             <span aria-hidden="true">·</span>
-            <span>Security Framework</span>
-            <span aria-hidden="true">·</span>
-            <span>Accessibility Conformance</span>
+            <button type="button" onClick={onOpenTerms} className="hover:text-neutral-700 dark:hover:text-neutral-200">
+              Terms and Conditions
+            </button>
           </div>
         </div>
       </div>
-    </footer>;
+    </footer>
+  );
 };
-export {
-  Footer
-};
+
+export { Footer };
