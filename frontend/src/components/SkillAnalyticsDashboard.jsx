@@ -272,64 +272,48 @@ const SkillAnalyticsDashboard = ({
     radarData.reduce((acc, curr) => acc + curr.industryBenchmark, 0) / radarData.length
   );
   const readinessGap = averageCandidateScore - averageBenchmark;
-  return <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-6">
-      {
-    /* Header with Role Benchmark Selector & Live Metrics */
-  }
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+  return <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 space-y-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-neutral-200 dark:border-neutral-800">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold text-teal-800 dark:text-teal-300 uppercase tracking-wider flex items-center gap-1.5">
-              <Target className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-              <span>Industry Skill Readiness Telemetry</span>
-            </span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-              Recharts Visualizer
-            </span>
-          </div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-1">
-            Skill Competency Matrix vs. 2026 Industry Hiring Standards
+          <h2 className="text-lg font-bold text-neutral-900 dark:text-white">
+            Your Skills vs. Job Requirements
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Real-time multi-axis comparison evaluating your verified coursework, repositories, and technical abilities against tier-1 recruiters.
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+            Compare your skills with what companies look for in each role.
           </p>
         </div>
 
-        {
-    /* Target Role Selector & Metric Chips */
-  }
         <div className="flex flex-wrap items-center gap-3">
-          <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-              Active Benchmark Role
-            </label>
-            <select
-    value={targetRole}
-    onChange={(e) => onSelectRole(e.target.value)}
-    className="text-xs py-2 px-3 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:ring-1 focus:ring-slate-900"
-  >
-              {Object.keys(ROLE_BENCHMARKS).map((roleKey) => <option key={roleKey} value={roleKey}>
-                  {roleKey}
-                </option>)}
-            </select>
-          </div>
+          <select
+            value={targetRole}
+            onChange={(e) => onSelectRole(e.target.value)}
+            aria-label="Select target role"
+            className="text-xs py-2 px-3 rounded-xl bg-[#F4F5F7] dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F15A29]"
+          >
+            {Object.keys(ROLE_BENCHMARKS).map((roleKey) => (
+              <option key={roleKey} value={roleKey}>
+                {roleKey}
+              </option>
+            ))}
+          </select>
 
-          <div className="flex items-center gap-2 pt-4 sm:pt-0">
-            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center min-w-20">
-              <span className="text-[10px] text-slate-500 block uppercase">Candidate</span>
-              <span className="text-base font-black text-slate-900 dark:text-white font-mono">
+          <div className="flex items-center gap-2">
+            <div className="px-3 py-1.5 rounded-xl bg-[#F4F5F7] dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-center">
+              <span className="text-[10px] text-neutral-500 block">Your Score</span>
+              <span className="text-sm font-bold text-neutral-900 dark:text-white font-mono">
                 {averageCandidateScore}%
               </span>
             </div>
-            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center min-w-20">
-              <span className="text-[10px] text-slate-500 block uppercase">Benchmark</span>
-              <span className="text-base font-black text-slate-600 dark:text-slate-400 font-mono">
+            <div className="px-3 py-1.5 rounded-xl bg-[#F4F5F7] dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-center">
+              <span className="text-[10px] text-neutral-500 block">Target</span>
+              <span className="text-sm font-bold text-neutral-600 dark:text-neutral-300 font-mono">
                 {averageBenchmark}%
               </span>
             </div>
-            <div className={`p-2.5 rounded-lg border text-center min-w-24 ${readinessGap >= 0 ? "bg-teal-50 dark:bg-teal-950/40 border-teal-200 dark:border-teal-800/60 text-teal-800 dark:text-teal-300" : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300"}`}>
-              <span className="text-[10px] block uppercase font-semibold">Net Gap</span>
-              <span className="text-base font-black font-mono">
+            <div className={`px-3 py-1.5 rounded-xl border text-center ${readinessGap >= 0 ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" : "bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800 text-[#F15A29]"}`}>
+              <span className="text-[10px] block font-medium">Gap</span>
+              <span className="text-sm font-bold font-mono">
                 {readinessGap >= 0 ? `+${readinessGap}%` : `${readinessGap}%`}
               </span>
             </div>
@@ -337,61 +321,57 @@ const SkillAnalyticsDashboard = ({
         </div>
       </div>
 
-      {
-    /* Visualizer Mode Toggle */
-  }
+      {/* Chart View Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg border border-slate-200 dark:border-slate-700">
+        <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700">
           <button
-    onClick={() => setActiveVisualizationTab("radar")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${activeVisualizationTab === "radar" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
+            onClick={() => setActiveVisualizationTab("radar")}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${activeVisualizationTab === "radar" ? "bg-[#1A1A1A] text-white dark:bg-white dark:text-neutral-900" : "text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"}`}
+          >
             <TrendingUp className="w-3.5 h-3.5" />
-            <span>Multi-Axis Competency Radar</span>
+            <span>Skill Radar Chart</span>
           </button>
           <button
-    onClick={() => setActiveVisualizationTab("crossRole")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${activeVisualizationTab === "crossRole" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
+            onClick={() => setActiveVisualizationTab("crossRole")}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${activeVisualizationTab === "crossRole" ? "bg-[#1A1A1A] text-white dark:bg-white dark:text-neutral-900" : "text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"}`}
+          >
             <BarChart3 className="w-3.5 h-3.5" />
-            <span>Cross-Role Hiring Readiness</span>
+            <span>Match Across Roles</span>
           </button>
           <button
-    onClick={() => setActiveVisualizationTab("skillMatrix")}
-    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${activeVisualizationTab === "skillMatrix" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"}`}
-  >
+            onClick={() => setActiveVisualizationTab("skillMatrix")}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${activeVisualizationTab === "skillMatrix" ? "bg-[#1A1A1A] text-white dark:bg-white dark:text-neutral-900" : "text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"}`}
+          >
             <Layers className="w-3.5 h-3.5" />
-            <span>Detailed Skill Delta Matrix</span>
+            <span>Skill-by-Skill Table</span>
           </button>
         </div>
 
         <button
-    onClick={onRunAnalysis}
-    disabled={isAnalyzing}
-    className="px-3.5 py-1.5 text-xs font-semibold bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] text-white rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-60"
-  >
-          <Cpu className="w-3.5 h-3.5 text-amber-400" />
-          <span>{isAnalyzing ? "Recomputing Telemetry..." : "Refresh AI Diagnostic"}</span>
+          onClick={onRunAnalysis}
+          disabled={isAnalyzing}
+          className="px-4 py-2 text-xs font-semibold bg-[#F15A29] hover:bg-[#D94A1E] text-white rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-60"
+        >
+          <Cpu className="w-3.5 h-3.5" />
+          <span>{isAnalyzing ? "Updating..." : "Refresh Skill Check"}</span>
         </button>
       </div>
 
-      {
-    /* VIEW 1: Multi-Axis Competency RadarChart */
-  }
+      {/* VIEW 1: RadarChart */}
       {activeVisualizationTab === "radar" && <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-7 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col items-center justify-center min-h-[380px]">
+          <div className="lg:col-span-7 bg-[#F4F5F7] dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 flex flex-col items-center justify-center min-h-[340px]">
             <div className="w-full flex items-center justify-between text-xs px-2 mb-2">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">
+              <span className="font-semibold text-neutral-700 dark:text-neutral-300">
                 Radar Spectrum: {targetRole}
               </span>
               <div className="flex items-center gap-4 text-[11px]">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-teal-600 dark:bg-teal-400 inline-block" />
-                  <span className="text-slate-700 dark:text-slate-300 font-medium">Candidate Ability</span>
+                  <span className="text-neutral-700 dark:text-neutral-300 font-medium">Candidate Ability</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-slate-400 dark:bg-slate-500 inline-block" />
-                  <span className="text-slate-500 dark:text-slate-400 font-medium">Industry Benchmark</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-neutral-400 dark:bg-neutral-500 inline-block" />
+                  <span className="text-neutral-500 dark:text-neutral-400 font-medium">Industry Benchmark</span>
                 </span>
               </div>
             </div>
@@ -437,14 +417,14 @@ const SkillAnalyticsDashboard = ({
       if (active && payload && payload.length) {
         const data = payload[0].payload;
         const diff = data.candidateScore - data.industryBenchmark;
-        return <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg text-xs space-y-1">
-                            <p className="font-bold text-slate-900 dark:text-white">{data.dimension}</p>
-                            <p className="text-[11px] text-slate-500">{data.description}</p>
-                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-0.5 font-mono">
+        return <div className="p-3 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg text-xs space-y-1">
+                            <p className="font-bold text-neutral-900 dark:text-white">{data.dimension}</p>
+                            <p className="text-[11px] text-neutral-500">{data.description}</p>
+                            <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 space-y-0.5 font-mono">
                               <p className="text-teal-700 dark:text-teal-400">
                                 Candidate Score: <strong>{data.candidateScore}%</strong>
                               </p>
-                              <p className="text-slate-500">
+                              <p className="text-neutral-500">
                                 Industry Standard: <strong>{data.industryBenchmark}%</strong>
                               </p>
                               <p className={`font-semibold ${diff >= 0 ? "text-emerald-600" : "text-amber-600"}`}>
@@ -461,40 +441,43 @@ const SkillAnalyticsDashboard = ({
             </div>
           </div>
 
-          {
-    /* Dimension Breakdown Cards */
-  }
-          <div className="lg:col-span-5 space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Competency Dimension Breakdown
+          {/* Dimension Breakdown Cards (Clean & Airy) */}
+          <div className="lg:col-span-5 space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+              Skill Area Breakdown
             </h3>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {radarData.map((item) => {
-    const diff = item.candidateScore - item.industryBenchmark;
-    const isReady = diff >= 0;
-    return <div
-      key={item.dimension}
-      className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs"
-    >
-                    <div className="space-y-0.5">
-                      <p className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        {isReady ? <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" /> : <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
+                const diff = item.candidateScore - item.industryBenchmark;
+                const isReady = diff >= 0;
+                return (
+                  <div
+                    key={item.dimension}
+                    className="p-3 rounded-xl bg-[#F4F5F7] dark:bg-neutral-800/60 border border-neutral-200/80 dark:border-neutral-800 space-y-2 text-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-neutral-900 dark:text-white flex items-center gap-1.5">
+                        {isReady ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                        ) : (
+                          <AlertCircle className="w-3.5 h-3.5 text-[#F15A29]" />
+                        )}
                         <span>{item.dimension}</span>
-                      </p>
-                      <p className="text-[11px] text-slate-500 max-w-xs">{item.description}</p>
-                    </div>
-
-                    <div className="text-right font-mono">
-                      <div className="flex items-center gap-2 justify-end">
-                        <span className="font-bold text-slate-900 dark:text-white">{item.candidateScore}%</span>
-                        <span className="text-slate-400 text-[10px]">/ {item.industryBenchmark}%</span>
-                      </div>
-                      <span className={`text-[10px] font-semibold ${isReady ? "text-teal-700 dark:text-teal-400" : "text-amber-700 dark:text-amber-400"}`}>
-                        {diff >= 0 ? `+${diff}% Ready` : `${diff}% Deficit`}
+                      </span>
+                      <span className="font-mono font-bold text-neutral-900 dark:text-white">
+                        {item.candidateScore}%{" "}
+                        <span className="text-neutral-400 font-normal">/ {item.industryBenchmark}%</span>
                       </span>
                     </div>
-                  </div>;
-  })}
+                    <div className="w-full h-1.5 bg-neutral-200 dark:bg-neutral-700 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${isReady ? "bg-emerald-500" : "bg-[#F15A29]"}`}
+                        style={{ width: `${item.candidateScore}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>}
@@ -505,11 +488,11 @@ const SkillAnalyticsDashboard = ({
       {activeVisualizationTab === "crossRole" && <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <div>
-              <h3 className="font-bold text-slate-900 dark:text-white">
+              <h3 className="font-bold text-neutral-900 dark:text-white">
                 Candidate Fit Across Industry Job Families
               </h3>
-              <p className="text-slate-500 text-[11px]">
-                Click on any role bar to switch the active benchmark target and recalibrate your skill gap analysis.
+              <p className="text-neutral-500 text-[11px]">
+                Click on any bar to switch the target role and update your skill match.
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-medium">
@@ -517,8 +500,8 @@ const SkillAnalyticsDashboard = ({
                 <span className="w-3 h-3 bg-teal-700 rounded-sm inline-block" />
                 <span>Active Target</span>
               </span>
-              <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                <span className="w-3 h-3 bg-slate-700 rounded-sm inline-block" />
+              <span className="flex items-center gap-1 text-neutral-600 dark:text-neutral-300">
+                <span className="w-3 h-3 bg-neutral-700 rounded-sm inline-block" />
                 <span>Other Roles</span>
               </span>
               <span className="flex items-center gap-1 text-amber-600 font-mono">
@@ -528,7 +511,7 @@ const SkillAnalyticsDashboard = ({
             </div>
           </div>
 
-          <div className="w-full h-80 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+          <div className="w-full h-80 bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
     data={crossRoleData}
@@ -559,14 +542,14 @@ const SkillAnalyticsDashboard = ({
       if (active && payload && payload.length) {
         const data = payload[0].payload;
         const isPassing = data.candidateFit >= data.industryThreshold;
-        return <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg text-xs space-y-1">
-                          <p className="font-bold text-slate-900 dark:text-white">{data.roleFullName}</p>
-                          <p className="text-[11px] text-slate-500">{data.category}</p>
-                          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-0.5 font-mono">
+        return <div className="p-3 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg text-xs space-y-1">
+                          <p className="font-bold text-neutral-900 dark:text-white">{data.roleFullName}</p>
+                          <p className="text-[11px] text-neutral-500">{data.category}</p>
+                          <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 space-y-0.5 font-mono">
                             <p className="text-teal-700 dark:text-teal-400">
                               Candidate Fit: <strong>{data.candidateFit}%</strong>
                             </p>
-                            <p className="text-slate-500">
+                            <p className="text-neutral-500">
                               Placement Cutoff: <strong>{data.industryThreshold}%</strong>
                             </p>
                             <p className={`font-semibold ${isPassing ? "text-emerald-600" : "text-amber-600"}`}>
@@ -617,24 +600,24 @@ const SkillAnalyticsDashboard = ({
       {activeVisualizationTab === "skillMatrix" && <div className="space-y-4">
           <div className="flex items-center justify-between text-xs">
             <div>
-              <h3 className="font-bold text-slate-900 dark:text-white">
+              <h3 className="font-bold text-neutral-900 dark:text-white">
                 Core Skill Requirements & Proficiency Variance: {targetRole}
               </h3>
-              <p className="text-slate-500 text-[11px]">
+              <p className="text-neutral-500 text-[11px]">
                 Granular competencies mandated by recruitment panels and campus drive eligibility criteria.
               </p>
             </div>
-            <span className="text-[11px] font-mono text-slate-500">
+            <span className="text-[11px] font-mono text-neutral-500">
               {activeRoleSkills.filter((s) => s.isMatched).length} / {activeRoleSkills.length} Skills Verified
             </span>
           </div>
 
-          <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-500">
-                    <th className="py-2.5 px-4 font-semibold">Competency Requirement</th>
+                  <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 text-neutral-500">
+                    <th className="py-2.5 px-4 font-semibold">Required Skill</th>
                     <th className="py-2.5 px-4 font-semibold">Category</th>
                     <th className="py-2.5 px-4 font-semibold">Proficiency Bar</th>
                     <th className="py-2.5 px-4 font-semibold">Industry Target</th>
@@ -642,34 +625,34 @@ const SkillAnalyticsDashboard = ({
                     <th className="py-2.5 px-4 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
                   {activeRoleSkills.map((skill) => {
     const isExceeded = skill.status === "exceeded";
     const isAcceptable = skill.status === "acceptable";
-    return <tr key={skill.name} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white">
+    return <tr key={skill.name} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition-colors">
+                        <td className="py-3 px-4 font-semibold text-neutral-900 dark:text-white">
                           <div className="flex items-center gap-2">
                             {isExceeded ? <CheckCircle2 className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" /> : <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />}
                             <span>{skill.name}</span>
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-slate-500">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[10px]">
+                        <td className="py-3 px-4 text-neutral-500">
+                          <span className="px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 font-mono text-[10px]">
                             {skill.category}
                           </span>
                         </td>
                         <td className="py-3 px-4 w-44">
-                          <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                          <div className="w-full bg-neutral-200 dark:bg-neutral-700 h-2 rounded-full overflow-hidden">
                             <div
       className={`h-full rounded-full transition-all duration-500 ${isExceeded ? "bg-teal-600 dark:bg-teal-400" : "bg-amber-500"}`}
       style={{ width: `${skill.userLevel}%` }}
     />
                           </div>
-                          <span className="text-[10px] text-slate-400 font-mono mt-0.5 block">
+                          <span className="text-[10px] text-neutral-400 font-mono mt-0.5 block">
                             Current: {skill.userLevel}%
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                        <td className="py-3 px-4 font-mono font-bold text-neutral-700 dark:text-neutral-300">
                           {skill.requiredLevel}%
                         </td>
                         <td className="py-3 px-4">
@@ -698,39 +681,39 @@ const SkillAnalyticsDashboard = ({
     /* Bridging Module Modal */
   }
       {selectedSkillDetail && <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 max-w-md w-full space-y-4 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 max-w-md w-full space-y-4 shadow-xl">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800">
+              <h3 className="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                <span>Bridging Roadmap: {selectedSkillDetail}</span>
+                <span>Learning Plan: {selectedSkillDetail}</span>
               </h3>
               <button
     onClick={() => setSelectedSkillDetail(null)}
-    className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-sm font-bold"
+    className="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 text-sm font-bold"
   >
                 ✕
               </button>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
               Recommended practical coursework and capstone project to close the competency delta for <strong>{selectedSkillDetail}</strong> prior to upcoming campus interviews.
             </p>
 
             <div className="space-y-2 text-xs">
-              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                <p className="font-semibold text-slate-900 dark:text-white">Module 1: Practical Enterprise Implementation</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">2-week hands-on syllabus verified by university industry mentors.</p>
+              <div className="p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700">
+                <p className="font-semibold text-neutral-900 dark:text-white">Module 1: Practical Enterprise Implementation</p>
+                <p className="text-[11px] text-neutral-500 mt-0.5">2-week hands-on syllabus verified by university industry mentors.</p>
               </div>
-              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                <p className="font-semibold text-slate-900 dark:text-white">Module 2: Real-World Portfolio Project</p>
-                <p className="text-[11px] text-slate-500 mt-0.5">Build a high-throughput module with unit test coverage to showcase on GitHub.</p>
+              <div className="p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700">
+                <p className="font-semibold text-neutral-900 dark:text-white">Module 2: Real-World Portfolio Project</p>
+                <p className="text-[11px] text-neutral-500 mt-0.5">Build a high-throughput module with unit test coverage to showcase on GitHub.</p>
               </div>
             </div>
 
             <div className="pt-2 flex justify-end">
               <button
     onClick={() => setSelectedSkillDetail(null)}
-    className="px-4 py-2 text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-md hover:bg-slate-800"
+    className="px-4 py-2 text-xs font-semibold bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 rounded-md hover:bg-neutral-800"
   >
                 Done
               </button>

@@ -33,9 +33,9 @@ const Footer = ({ onOpenPrivacy, onOpenTerms }) => {
               Platform
             </span>
             <ul className="space-y-1.5 text-neutral-600 dark:text-neutral-400">
-              <li>Skill-Gap Diagnostics</li>
+              <li>Skill Gap Checker</li>
               <li>Campus Drives</li>
-              <li>Corporate MoUs</li>
+              <li>Company Partnerships (MoUs)</li>
             </ul>
           </div>
 
