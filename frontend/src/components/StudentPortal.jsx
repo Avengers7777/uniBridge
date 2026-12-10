@@ -24,7 +24,10 @@ import {
 import { SkillAnalyticsDashboard } from "./SkillAnalyticsDashboard";
 const StudentPortal = ({ onNavigateHome }) => {
   const { user, authFetch, updateCurrentUser, showNotification } = useAuth();
-  const [activeTab, setActiveTab] = useState("skills");
+  const [activeTab, setActiveTab] = useState("overview");
+  const [resumeInputMode, setResumeInputMode] = useState("upload");
+  const [resultSubTab, setResultSubTab] = useState("match");
+  const [newSkillInput, setNewSkillInput] = useState("");
   const [resumeText, setResumeText] = useState(user?.resumeText || "");
   const [targetRole, setTargetRole] = useState(user?.targetRoles?.[0] || "Full-Stack Software Engineer");
   const [isExtracting, setIsExtracting] = useState(false);
@@ -194,7 +197,8 @@ const StudentPortal = ({ onNavigateHome }) => {
       setIsExtracting(false);
     }
   };
-  const handleRunSkillGap = async () => {
+  const handleRunSkillGap = async (overrideRole) => {
+    const roleToCheck = typeof overrideRole === "string" ? overrideRole : targetRole;
     setIsAnalyzingGap(true);
     try {
       const currentSkills = user?.skills || ["React", "TypeScript", "Node.js", "Python", "SQL"];
@@ -203,7 +207,7 @@ const StudentPortal = ({ onNavigateHome }) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           studentSkills: currentSkills,
-          targetRole
+          targetRole: roleToCheck
         })
       });
       if (res.ok) {
@@ -304,10 +308,11 @@ const StudentPortal = ({ onNavigateHome }) => {
     return true;
   });
   const navItems = [
-    { id: "skills", label: "Skill Mapping & AI", icon: Cpu },
-    { id: "jobs", label: "Opportunities", icon: Briefcase, badge: jobs.length },
+    { id: "overview", label: "Overview", icon: Cpu },
+    { id: "resume", label: "Resume & Match", icon: FileBadge2 },
+    { id: "jobs", label: "Jobs & Internships", icon: Briefcase, badge: jobs.length },
     { id: "applications", label: "My Applications", icon: FileText, badge: applications.length },
-    { id: "profile", label: "Academic Profile", icon: User }
+    { id: "profile", label: "My Profile", icon: User }
   ];
   return <DashboardLayout
     navItems={navItems}
@@ -318,310 +323,414 @@ const StudentPortal = ({ onNavigateHome }) => {
   >
       <div className="space-y-6">
 
-      {
-    /* TAB 1: Skill Mapping & AI Diagnostics */
-  }
-      {activeTab === "skills" && <div className="space-y-6">
-          {
-    /* Recharts Dashboard Visualization: Competency Radar, Cross-Role Benchmarking, and Skill Matrix */
-  }
+      {/* TAB 1: Overview (KPI Cards + Skill Charts) */}
+      {activeTab === "overview" && <div className="space-y-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-[#F15A29] text-white rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <p className="text-xs font-medium text-white/85">Role Match</p>
+              <p className="text-3xl font-bold font-mono mt-1.5">
+                {skillGapReport?.matchPercentage ?? 86}%
+              </p>
+              <p className="text-[11px] text-white/80 mt-1 truncate">{targetRole}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("resume")}
+              className="text-left bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 hover:border-[#F15A29]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+            >
+              <p className="text-xs font-medium text-neutral-500">My Skills</p>
+              <p className="text-3xl font-bold font-mono text-neutral-900 dark:text-white mt-1.5">
+                {user?.skills?.length || 0}
+              </p>
+              <p className="text-[11px] text-[#F15A29] font-medium mt-1">Upload CV or update →</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("jobs")}
+              className="text-left bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 hover:border-[#F15A29]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+            >
+              <p className="text-xs font-medium text-neutral-500">Open Jobs</p>
+              <p className="text-3xl font-bold font-mono text-neutral-900 dark:text-white mt-1.5">
+                {jobs.length}
+              </p>
+              <p className="text-[11px] text-neutral-500 mt-1">Browse &amp; apply →</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("applications")}
+              className="text-left bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 hover:border-[#F15A29]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+            >
+              <p className="text-xs font-medium text-neutral-500">My Applications</p>
+              <p className="text-3xl font-bold font-mono text-neutral-900 dark:text-white mt-1.5">
+                {applications.length}
+              </p>
+              <p className="text-[11px] text-neutral-500 mt-1">Track status →</p>
+            </button>
+          </div>
+
           <SkillAnalyticsDashboard
-    userSkills={user?.skills || []}
-    targetRole={targetRole}
-    onSelectRole={(role) => setTargetRole(role)}
-    skillGapReport={skillGapReport}
-    onRunAnalysis={handleRunSkillGap}
-    isAnalyzing={isAnalyzingGap}
-  />
+            userSkills={user?.skills || []}
+            targetRole={targetRole}
+            onSelectRole={(role) => setTargetRole(role)}
+            skillGapReport={skillGapReport}
+            onRunAnalysis={handleRunSkillGap}
+            isAnalyzing={isAnalyzingGap}
+          />
+        </div>}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {
-    /* Left: Resume Skill Parser & Target Role Selection */
-  }
-            <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  1. Resume Experience &amp; Skills Extractor
-                </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Upload your CV file <span className="text-[#F15A29] font-medium">(PDF, DOCX, TXT)</span> or paste resume text to extract verified technical skills with Gemini AI.
-                </p>
-              </div>
-
-              {/* CV Upload Drop Zone */}
-              <div>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.doc,.docx,.txt"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleFileUpload(file);
-                    e.target.value = '';
-                  }}
-                />
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onClick={() => !isUploading && fileInputRef.current?.click()}
-                  className={`relative cursor-pointer border-2 border-dashed rounded-xl p-5 flex flex-col items-center justify-center gap-2 transition-all ${
-                    isDragOver
-                      ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
-                      : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-teal-400 hover:bg-teal-50/50 dark:hover:bg-teal-900/10'
-                  } ${isUploading ? 'pointer-events-none opacity-70' : ''}`}
-                >
-                  {isUploading ? (
-                    <>
-                      <Loader2 className="w-7 h-7 text-teal-500 animate-spin" />
-                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Parsing CV file...</p>
-                    </>
-                  ) : uploadedFileName ? (
-                    <>
-                      <FileBadge2 className="w-7 h-7 text-teal-600 dark:text-teal-400" />
-                      <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 text-center truncate max-w-full px-2">{uploadedFileName}</p>
-                      <p className="text-[11px] text-slate-400">Click to replace file</p>
-                    </>
-                  ) : (
-                    <>
-                      <FileUp className="w-7 h-7 text-slate-400" />
-                      <div className="text-center">
-                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Drag &amp; drop your CV here
-                        </p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">or click to browse &nbsp;•&nbsp; PDF, DOCX, TXT &nbsp;•&nbsp; Max 5 MB</p>
-                      </div>
-                    </>
-                  )}
+      {/* TAB 2: Resume Upload & Role Match (Interactive & Clean) */}
+      {activeTab === "resume" && <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left: Resume Input & Interactive Skills */}
+            <div className="lg:col-span-5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-neutral-900 dark:text-white">
+                    Resume &amp; Skills
+                  </h2>
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    Upload your CV or edit your skills directly.
+                  </p>
                 </div>
               </div>
 
-              {/* Divider */}
-              <div className="flex items-center gap-2">
-                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-                <span className="text-[11px] text-slate-400 font-medium">or paste text manually</span>
-                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
+              {/* Clean Segmented Toggle: Upload File vs Paste Text */}
+              <div className="p-1 bg-[#F4F5F7] dark:bg-neutral-800 rounded-xl grid grid-cols-2 gap-1 border border-neutral-200/80 dark:border-neutral-700">
+                <button
+                  type="button"
+                  onClick={() => setResumeInputMode("upload")}
+                  className={`py-2 text-xs font-semibold rounded-lg transition-colors ${resumeInputMode === "upload" ? "bg-[#1A1A1A] text-white dark:bg-white dark:text-neutral-900" : "text-neutral-600 dark:text-neutral-300"}`}
+                >
+                  Upload CV File
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResumeInputMode("paste")}
+                  className={`py-2 text-xs font-semibold rounded-lg transition-colors ${resumeInputMode === "paste" ? "bg-[#1A1A1A] text-white dark:bg-white dark:text-neutral-900" : "text-neutral-600 dark:text-neutral-300"}`}
+                >
+                  Paste Resume Text
+                </button>
               </div>
 
-              <div>
-                <textarea
-    rows={6}
-    value={resumeText}
-    onChange={(e) => setResumeText(e.target.value)}
-    placeholder="Paste resume text, coursework, or Github project list here..."
-    className="w-full text-xs p-3 rounded-md bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono leading-relaxed"
-  />
-                <div className="flex items-center justify-between mt-2">
-                  <button
-    onClick={() => {
-      setResumeText(`Aarav Sharma
+              {resumeInputMode === "upload" ? (
+                <div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.doc,.docx,.txt"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleFileUpload(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => !isUploading && fileInputRef.current?.click()}
+                    className={`relative cursor-pointer border-2 border-dashed rounded-2xl p-7 flex flex-col items-center justify-center gap-2.5 transition-all ${
+                      isDragOver
+                        ? "border-[#F15A29] bg-[#F15A29]/10"
+                        : "border-neutral-300 dark:border-neutral-700 bg-[#F4F5F7] dark:bg-neutral-800/60 hover:border-[#F15A29]"
+                    } ${isUploading ? "pointer-events-none opacity-70" : ""}`}
+                  >
+                    {isUploading ? (
+                      <>
+                        <Loader2 className="w-7 h-7 text-[#F15A29] animate-spin" />
+                        <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-200">Reading CV...</p>
+                      </>
+                    ) : uploadedFileName ? (
+                      <>
+                        <FileBadge2 className="w-7 h-7 text-emerald-500" />
+                        <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 text-center truncate max-w-full px-2">
+                          {uploadedFileName}
+                        </p>
+                        <p className="text-[11px] text-neutral-400">Click to upload a different file</p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="w-11 h-11 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center">
+                          <FileUp className="w-5 h-5 text-[#F15A29]" />
+                        </div>
+                        <div className="text-center">
+                          <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                            Drop your CV here or click to browse
+                          </p>
+                          <p className="text-[11px] text-neutral-400 mt-1">PDF, DOCX, or TXT · Max 5 MB</p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <textarea
+                    rows={6}
+                    value={resumeText}
+                    onChange={(e) => setResumeText(e.target.value)}
+                    placeholder="Paste your resume text or project list here..."
+                    className="w-full text-xs p-3 rounded-xl bg-[#F4F5F7] dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#F15A29]"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResumeText(`Aarav Sharma
 B.Tech Computer Science & Engineering, Chandigarh University (CU Punjab)
 CGPA: 8.92 / 10.0 | Class of 2026
 
 TECHNICAL PROFICIENCIES:
 - Languages: TypeScript, JavaScript, Python, C++, Java, SQL
 - Frameworks & Libraries: React, Node.js, Express, PyTorch, Tailwind CSS, Next.js
-- Cloud & Infrastructure: Docker, Kubernetes, AWS, PostgreSQL, Redis, Linux, Git
+- Cloud & Infrastructure: Docker, Kubernetes, AWS, PostgreSQL, Redis, Linux, Git`);
+                      }}
+                      className="text-[11px] text-[#F15A29] font-semibold hover:underline"
+                    >
+                      Use Sample Resume
+                    </button>
 
-FLAGSHIP PROJECTS:
-1. Distributed Caching Engine: High-throughput in-memory LRU cache with Redis-compatible protocol using Node.js & TypeScript.
-2. AI Research Paper Summarizer: Fine-tuned open LLM for biomedical papers with 92% benchmark accuracy.
-3. Campus Placement Portal: Built real-time slot scheduling web app used by 3,500+ university candidates during mock placement season.
-
-EXPERIENCE:
-- Software Engineering Intern, FinEdge Technologies (Gurugram) - Summer 2025
-- Undergrad Research Fellow, Distributed Systems & AI Lab (CU Punjab) - 2024 to Present`);
-    }}
-    className="text-[11px] text-teal-700 dark:text-teal-400 font-medium hover:underline"
-  >
-                    Load Aarav Sharma's sample resume (CU Punjab)
-                  </button>
-
-                  <button
-    onClick={handleExtractResumeSkills}
-    disabled={isExtracting}
-    className="px-3.5 py-2 text-xs font-semibold bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] text-white rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
-  >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                    <span>{isExtracting ? "Extracting..." : "Extract Skills with AI"}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={handleExtractResumeSkills}
+                      disabled={isExtracting}
+                      className="px-4 py-2 text-xs font-semibold bg-[#F15A29] hover:bg-[#D94A1E] text-white rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>{isExtracting ? "Extracting..." : "Extract Skills"}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {
-    /* Verified Extracted Skills list */
-  }
-              <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              {/* Interactive Skills Chips */}
+              <div className="space-y-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-900 dark:text-white">
-                    Current Verified Skills ({user?.skills?.length || 0})
+                  <span className="font-semibold text-neutral-900 dark:text-white">
+                    Your Skills ({user?.skills?.length || 0})
                   </span>
-                  <span className="text-slate-500 text-[11px]">Syncs to profile</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 bg-slate-50 dark:bg-slate-800/50 rounded border border-slate-200 dark:border-slate-700">
-                  {user?.skills && user.skills.length > 0 ? user.skills.map((skill) => <span
-    key={skill}
-    className="text-[11px] px-2 py-0.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded font-medium"
-  >
-                        {skill}
-                      </span>) : <span className="text-xs text-slate-400 p-2">No skills extracted yet. Click "Extract Skills with AI".</span>}
-                </div>
-              </div>
-
-              {
-    /* Target Role Selector */
-  }
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
-                <div>
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-                    2. Benchmark Against Target Placement Role
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Compare your skills against enterprise requirements to spot gaps.
-                  </p>
+                  <span className="text-neutral-400 text-[11px]">Click × to remove</span>
                 </div>
 
-                <select
-    value={targetRole}
-    onChange={(e) => setTargetRole(e.target.value)}
-    className="w-full text-xs p-2.5 rounded bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium"
-  >
-                  <option value="Full-Stack Software Engineer">Full-Stack Software Engineer</option>
-                  <option value="AI/ML Systems Specialist">AI/ML Systems Specialist</option>
-                  <option value="Cloud Infrastructure Engineer">Cloud Infrastructure Engineer</option>
-                  <option value="Embedded Firmware & IoT Systems Engineer">Embedded Firmware & IoT Systems Engineer</option>
-                  <option value="FinTech Quantitative Analyst">FinTech Quantitative Analyst</option>
-                </select>
+                <div className="flex flex-wrap gap-1.5">
+                  {user?.skills && user.skills.length > 0 ? user.skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 bg-[#F4F5F7] dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 rounded-lg font-medium"
+                    >
+                      <span>{skill}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${skill}`}
+                        onClick={async () => {
+                          const updated = (user.skills || []).filter((s) => s !== skill);
+                          await updateCurrentUser({ skills: updated });
+                          setProfileSkillsInput(updated.join(", "));
+                        }}
+                        className="text-neutral-400 hover:text-rose-500"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  )) : (
+                    <span className="text-xs text-neutral-400">No skills added yet.</span>
+                  )}
+                </div>
 
-                <button
-    onClick={handleRunSkillGap}
-    disabled={isAnalyzingGap}
-    className="w-full py-2.5 text-xs font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl transition-colors flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
-  >
-                  <Cpu className="w-3.5 h-3.5" />
-                  <span>{isAnalyzingGap ? "Analyzing Industry Benchmarks..." : "Run AI Skill-Gap Analysis"}</span>
-                </button>
+                {/* Quick Add Skill Input */}
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const trimmed = newSkillInput.trim();
+                    if (!trimmed) return;
+                    const updated = Array.from(new Set([...(user?.skills || []), trimmed]));
+                    setNewSkillInput("");
+                    await updateCurrentUser({ skills: updated });
+                    setProfileSkillsInput(updated.join(", "));
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    type="text"
+                    value={newSkillInput}
+                    onChange={(e) => setNewSkillInput(e.target.value)}
+                    placeholder="Add a skill (e.g. Redis)"
+                    className="flex-1 text-xs px-3 py-2 rounded-xl bg-[#F4F5F7] dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F15A29]"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3.5 py-2 text-xs font-semibold bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 text-white rounded-xl transition-colors"
+                  >
+                    + Add
+                  </button>
+                </form>
               </div>
             </div>
 
-            {
-    /* Right: Skill-Gap Diagnostic Radar & Learning Pathway */
-  }
-            <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div>
-                  <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400">Diagnostic Assessment</span>
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                    {targetRole} Alignment
-                  </h2>
+            {/* Right: Interactive Role Match */}
+            <div className="lg:col-span-7 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 space-y-5">
+              {/* Interactive Role Pills */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-neutral-900 dark:text-white">
+                    Pick a Target Role to Check Match
+                  </span>
+                  {isAnalyzingGap && (
+                    <span className="text-[11px] text-[#F15A29] font-medium flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      Checking...
+                    </span>
+                  )}
                 </div>
-                {skillGapReport && <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <p className="text-[11px] text-slate-500">Candidate Match</p>
-                      <p className="text-2xl font-black text-teal-700 dark:text-teal-400 font-mono tabular-nums">
-                        {skillGapReport.matchPercentage}%
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[11px] text-slate-500">Market Index</p>
-                      <p className="text-2xl font-black text-amber-700 dark:text-amber-400 font-mono tabular-nums">
-                        {skillGapReport.marketDemandScore}/100
-                      </p>
-                    </div>
-                  </div>}
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { full: "Full-Stack Software Engineer", short: "Full-Stack" },
+                    { full: "AI/ML Systems Specialist", short: "AI / ML" },
+                    { full: "Cloud Infrastructure Engineer", short: "Cloud & DevOps" },
+                    { full: "Embedded Firmware & IoT Systems Engineer", short: "Embedded IoT" },
+                    { full: "FinTech Quantitative Analyst", short: "FinTech Quant" }
+                  ].map((r) => {
+                    const active = targetRole === r.full;
+                    return (
+                      <button
+                        key={r.full}
+                        type="button"
+                        onClick={() => {
+                          setTargetRole(r.full);
+                          handleRunSkillGap(r.full);
+                        }}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
+                          active
+                            ? "bg-[#F15A29] text-white border-[#F15A29]"
+                            : "bg-[#F4F5F7] dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:border-[#F15A29]"
+                        }`}
+                      >
+                        {r.short}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {skillGapReport ? <div className="space-y-5">
-                  <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                    <p className="font-semibold text-slate-900 dark:text-white mb-1">Executive Summary:</p>
-                    <p>{skillGapReport.analysisSummary}</p>
-                    <p className="mt-2 text-teal-800 dark:text-teal-300 font-medium">
-                      Advice: {skillGapReport.careerAdvice}
+              {skillGapReport ? (
+                <div className="space-y-5">
+                  {/* Visual Match Progress Banner */}
+                  <div className="p-4 rounded-2xl bg-[#F4F5F7] dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 space-y-3">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-[11px] text-neutral-500">Selected Role</p>
+                        <h3 className="text-base font-bold text-neutral-900 dark:text-white">
+                          {targetRole}
+                        </h3>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-2xl font-extrabold font-mono text-[#F15A29]">
+                          {skillGapReport.matchPercentage}%
+                        </span>
+                        <p className="text-[11px] text-neutral-500">Match Score</p>
+                      </div>
+                    </div>
+                    <div className="w-full h-2.5 bg-neutral-200 dark:bg-neutral-700 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#F15A29] rounded-full transition-all duration-500"
+                        style={{ width: `${skillGapReport.matchPercentage}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                      {skillGapReport.analysisSummary}
                     </p>
                   </div>
 
-                  {
-    /* Skills Grid: Matched vs Missing */
-  }
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-teal-600" />
-                        <span>Matched Skills ({skillGapReport.matchingSkills.length})</span>
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {skillGapReport.matchingSkills.map((skill) => <span
-    key={skill}
-    className="text-xs px-2.5 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded font-medium border border-slate-200 dark:border-slate-700"
-  >
-                            {skill}
-                          </span>)}
-                      </div>
-                    </div>
-
-                    <div className="p-4 rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/50 space-y-2">
-                      <span className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                        <AlertCircle className="w-4 h-4 text-amber-600" />
-                        <span>Missing Skill Gaps ({skillGapReport.missingSkills.length})</span>
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {skillGapReport.missingSkills.map((skill) => <span
-    key={skill}
-    className="text-xs px-2.5 py-1 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-200 rounded font-medium border border-amber-300 dark:border-amber-700"
-  >
-                            {skill}
-                          </span>)}
-                      </div>
-                    </div>
+                  {/* Interactive Sub-tabs: Skills Match vs Learning Plan */}
+                  <div className="flex items-center gap-1 p-1 bg-[#F4F5F7] dark:bg-neutral-800 rounded-xl w-fit border border-neutral-200/80 dark:border-neutral-700">
+                    <button
+                      type="button"
+                      onClick={() => setResultSubTab("match")}
+                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${resultSubTab === "match" ? "bg-[#1A1A1A] text-white dark:bg-white dark:text-neutral-900" : "text-neutral-600 dark:text-neutral-300"}`}
+                    >
+                      Skills Match
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setResultSubTab("plan")}
+                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${resultSubTab === "plan" ? "bg-[#1A1A1A] text-white dark:bg-white dark:text-neutral-900" : "text-neutral-600 dark:text-neutral-300"}`}
+                    >
+                      Learning Plan ({skillGapReport.recommendedPathways?.length || 0})
+                    </button>
                   </div>
 
-                  {
-    /* Recommended Bridging Pathway */
-  }
-                  <div className="space-y-3 pt-2">
-                    <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                      Targeted Bridging Modules & Projects
-                    </h3>
-                    <div className="space-y-2.5">
-                      {skillGapReport.recommendedPathways.map((pathway, idx) => <div
-    key={idx}
-    className="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
-  >
+                  {resultSubTab === "match" ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 space-y-2.5">
+                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>You Already Have ({skillGapReport.matchingSkills.length})</span>
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {skillGapReport.matchingSkills.map((skill) => (
+                            <span
+                              key={skill}
+                              className="text-xs px-2.5 py-1 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200 rounded-lg font-medium border border-neutral-200 dark:border-neutral-700"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="p-4 rounded-xl bg-orange-50/70 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-900/50 space-y-2.5">
+                        <span className="text-xs font-bold text-[#F15A29] flex items-center gap-1.5">
+                          <AlertCircle className="w-4 h-4" />
+                          <span>Skills to Learn ({skillGapReport.missingSkills.length})</span>
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {skillGapReport.missingSkills.map((skill) => (
+                            <span
+                              key={skill}
+                              className="text-xs px-2.5 py-1 bg-white dark:bg-neutral-900 text-[#F15A29] rounded-lg font-medium border border-orange-200 dark:border-orange-800"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {skillGapReport.recommendedPathways.map((pathway, idx) => (
+                        <div
+                          key={idx}
+                          className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-[#F4F5F7] dark:bg-neutral-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                        >
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-slate-900 dark:text-white">{pathway.skill}</span>
-                              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${pathway.priority === "high" ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300" : "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200"}`}>
-                                {pathway.priority.toUpperCase()} PRIORITY
+                              <span className="font-bold text-neutral-900 dark:text-white">{pathway.skill}</span>
+                              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${pathway.priority === "high" ? "bg-[#F15A29]/15 text-[#F15A29]" : "bg-neutral-200 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-200"}`}>
+                                {pathway.priority.toUpperCase()}
                               </span>
                             </div>
-                            <p className="text-slate-600 dark:text-slate-400">
-                              <strong className="text-slate-800 dark:text-slate-200">Recommended Project:</strong> {pathway.practicalProject}
-                            </p>
-                            <p className="text-slate-500 text-[11px]">
-                              Courses: {pathway.courses.join(" \xB7 ")}
+                            <p className="text-neutral-600 dark:text-neutral-300">
+                              <strong>Project:</strong> {pathway.practicalProject}
                             </p>
                           </div>
-                          <span className="text-slate-700 dark:text-slate-300 font-mono font-semibold whitespace-nowrap bg-white dark:bg-slate-900 px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 self-start md:self-center">
-                            ~{pathway.estimatedWeeks} WEEKS
+                          <span className="text-neutral-700 dark:text-neutral-200 font-mono font-semibold whitespace-nowrap bg-white dark:bg-neutral-900 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 self-start sm:self-center">
+                            ~{pathway.estimatedWeeks} weeks
                           </span>
-                        </div>)}
+                        </div>
+                      ))}
                     </div>
-                  </div>
-                </div> : <div className="py-16 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400">
-                    <Cpu className="w-6 h-6" />
-                  </div>
-                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    No Skill Gap Assessment Run Yet
+                  )}
+                </div>
+              ) : (
+                <div className="py-12 text-center space-y-2">
+                  <Cpu className="w-8 h-8 mx-auto text-neutral-400" />
+                  <p className="text-sm font-semibold text-neutral-700 dark:text-neutral-300">
+                    Click any role above to check your skill match
                   </p>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    Select your target role on the left and click "Run AI Skill-Gap Analysis" to receive real-time benchmarking against live campus placement hiring criteria.
-                  </p>
-                </div>}
+                </div>
+              )}
             </div>
-          </div>
-        </div>}
+          </div>}
 
       {
     /* TAB 2: Opportunities & Internship Board */
@@ -630,15 +739,15 @@ EXPERIENCE:
           {
     /* Filters & Search Toolbar */
   }
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="relative w-full sm:w-80">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3 top-3 text-neutral-400" />
               <input
     type="text"
     value={searchQuery}
     onChange={(e) => setSearchQuery(e.target.value)}
     placeholder="Search by job title, company, or skill..."
-    className="w-full text-xs pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-slate-900 dark:text-white"
+    className="w-full text-xs pl-9 pr-3 py-2 bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-md text-neutral-900 dark:text-white"
   />
             </div>
 
@@ -646,28 +755,28 @@ EXPERIENCE:
               {
     /* Role Type Filter Tabs */
   }
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-md border border-slate-200 dark:border-slate-700">
+              <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800 p-1 rounded-md border border-neutral-200 dark:border-neutral-700">
                 <button
     onClick={() => setRoleFilter("all")}
-    className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${roleFilter === "all" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-500"}`}
+    className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${roleFilter === "all" ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-xs" : "text-neutral-500"}`}
   >
                   All
                 </button>
                 <button
     onClick={() => setRoleFilter("internship")}
-    className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${roleFilter === "internship" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-500"}`}
+    className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${roleFilter === "internship" ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-xs" : "text-neutral-500"}`}
   >
                   Internships
                 </button>
                 <button
     onClick={() => setRoleFilter("placement")}
-    className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${roleFilter === "placement" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-500"}`}
+    className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${roleFilter === "placement" ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-xs" : "text-neutral-500"}`}
   >
                   Full-Time Placements
                 </button>
                 <button
     onClick={() => setRoleFilter("research_coop")}
-    className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${roleFilter === "research_coop" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-500"}`}
+    className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${roleFilter === "research_coop" ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-xs" : "text-neutral-500"}`}
   >
                   Research Co-Ops
                 </button>
@@ -679,7 +788,7 @@ EXPERIENCE:
               <select
     value={modeFilter}
     onChange={(e) => setModeFilter(e.target.value)}
-    className="text-xs py-1.5 px-2 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md text-slate-700 dark:text-slate-300 font-medium"
+    className="text-xs py-1.5 px-2 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-md text-neutral-700 dark:text-neutral-300 font-medium"
   >
                 <option value="all">All Modes</option>
                 <option value="remote">Remote</option>
@@ -700,15 +809,15 @@ EXPERIENCE:
     const alreadyApplied = applications.some((a) => a.jobId === job.id);
     return <div
       key={job.id}
-      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors shadow-xs"
+      className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 flex flex-col justify-between space-y-4 hover:border-[#F15A29]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
     >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                        <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
                           {job.companyName}
                         </span>
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5 leading-snug">
+                        <h3 className="text-base font-bold text-neutral-900 dark:text-white mt-0.5 leading-snug">
                           {job.title}
                         </h3>
                       </div>
@@ -717,16 +826,16 @@ EXPERIENCE:
                       </span>
                     </div>
 
-                    <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+                    <div className="text-xs text-neutral-600 dark:text-neutral-300 space-y-1.5">
                       <div className="flex items-center gap-2">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                        <MapPin className="w-3.5 h-3.5 text-neutral-400" />
                         <span>{job.location} ({job.workMode})</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <DollarSign className="w-3.5 h-3.5 text-slate-400" />
+                        <DollarSign className="w-3.5 h-3.5 text-neutral-400" />
                         <span className="font-semibold">{job.stipendOrSalary}</span>
                       </div>
-                      <div className="flex items-center gap-2 text-slate-500">
+                      <div className="flex items-center gap-2 text-neutral-500">
                         <Clock className="w-3.5 h-3.5" />
                         <span>Duration: {job.duration}</span>
                       </div>
@@ -736,32 +845,32 @@ EXPERIENCE:
       /* Required Skills tags */
     }
                     <div className="space-y-1 pt-1">
-                      <p className="text-[11px] text-slate-500 font-medium">Required Skills:</p>
+                      <p className="text-[11px] text-neutral-500 font-medium">Required Skills:</p>
                       <div className="flex flex-wrap gap-1">
                         {job.requiredSkills.slice(0, 4).map((skill) => {
       const hasSkill = userSkills.some((s) => s.toLowerCase() === skill.toLowerCase());
       return <span
         key={skill}
-        className={`text-[10px] px-2 py-0.5 rounded font-medium ${hasSkill ? "bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"}`}
+        className={`text-[10px] px-2 py-0.5 rounded font-medium ${hasSkill ? "bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800" : "bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400"}`}
       >
                               {skill}
                             </span>;
     })}
-                        {job.requiredSkills.length > 4 && <span className="text-[10px] text-slate-400 self-center">
+                        {job.requiredSkills.length > 4 && <span className="text-[10px] text-neutral-400 self-center">
                             +{job.requiredSkills.length - 4} more
                           </span>}
                       </div>
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-slate-400 font-mono">
+                  <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-neutral-400 font-mono">
                       Min GPA: {job.minGpa}
                     </span>
                     <div className="flex items-center gap-2">
                       <button
       onClick={() => setSelectedJobForModal(job)}
-      className="px-2.5 py-1 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium"
+      className="px-2.5 py-1 text-xs text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white font-medium"
     >
                         Details
                       </button>
@@ -783,23 +892,23 @@ EXPERIENCE:
       {
     /* TAB 3: My Applications Tracker */
   }
-      {activeTab === "applications" && <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-6">
+      {activeTab === "applications" && <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                My Applications & Placement Pipeline
+              <h2 className="text-base font-bold text-neutral-900 dark:text-white">
+                My Job Applications
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Track real-time progress across recruitment rounds, scheduled technical interviews, and official offer letters.
+              <p className="text-xs text-neutral-500 mt-0.5">
+                Track your applied jobs, scheduled interviews, and job offers in one place.
               </p>
             </div>
-            <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+            <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700">
               {applications.length} Active Submissions
             </span>
           </div>
 
-          {applications.length === 0 ? <div className="text-center py-16 text-slate-500 text-xs space-y-2">
-              <FileText className="w-8 h-8 mx-auto text-slate-400" />
+          {applications.length === 0 ? <div className="text-center py-16 text-neutral-500 text-xs space-y-2">
+              <FileText className="w-8 h-8 mx-auto text-neutral-400" />
               <p>You have not applied to any positions yet.</p>
               <button
     onClick={() => setActiveTab("jobs")}
@@ -810,7 +919,7 @@ EXPERIENCE:
             </div> : <div className="space-y-4">
               {applications.map((app) => {
     const statusMap = {
-      applied: { label: "Application Submitted", color: "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200" },
+      applied: { label: "Application Submitted", color: "bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200" },
       screening: { label: "Under Recruiter Review", color: "bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-200" },
       shortlisted: { label: "Shortlisted for Round 1", color: "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200" },
       interview_scheduled: { label: "Interview Scheduled", color: "bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-200 border-teal-300" },
@@ -818,28 +927,28 @@ EXPERIENCE:
       accepted: { label: "Offer Accepted", color: "bg-emerald-200 text-emerald-950" },
       rejected: { label: "Position Filled", color: "bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200" }
     };
-    const statusInfo = statusMap[app.status] || { label: app.status, color: "bg-slate-100" };
+    const statusInfo = statusMap[app.status] || { label: app.status, color: "bg-neutral-100" };
     return <div
       key={app.id}
-      className="p-5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-4"
+      className="p-5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 space-y-4"
     >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                          <h3 className="text-base font-bold text-neutral-900 dark:text-white">
                             {app.jobTitle}
                           </h3>
                           <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded border ${statusInfo.color}`}>
                             {statusInfo.label}
                           </span>
                         </div>
-                        <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
+                        <p className="text-xs font-medium text-neutral-600 dark:text-neutral-400 mt-1">
                           {app.companyName} · Applied on {new Date(app.appliedDate).toLocaleDateString()}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <span className="text-xs font-mono font-bold text-teal-700 dark:text-teal-400 bg-white dark:bg-slate-900 px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700">
+                        <span className="text-xs font-mono font-bold text-teal-700 dark:text-teal-400 bg-white dark:bg-neutral-900 px-2.5 py-1 rounded border border-neutral-200 dark:border-neutral-700">
                           AI Match Score: {app.aiMatchScore}%
                         </span>
                       </div>
@@ -848,11 +957,11 @@ EXPERIENCE:
                     {
       /* AI Match Rationale */
     }
-                    <div className="bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-700 text-xs space-y-1">
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">
-                        AI Screening Telemetry:
+                    <div className="bg-white dark:bg-neutral-900 p-3 rounded border border-neutral-200 dark:border-neutral-700 text-xs space-y-1">
+                      <span className="font-semibold text-neutral-800 dark:text-neutral-200">
+                        Match Details:
                       </span>
-                      <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                      <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
                         {app.aiMatchRationale}
                       </p>
                     </div>
@@ -868,7 +977,7 @@ EXPERIENCE:
                         <p className="text-teal-800 dark:text-teal-300">
                           Mode: {app.interviewMode || "Virtual Video Meeting"}
                         </p>
-                        {app.notes && <p className="text-slate-600 dark:text-slate-400 text-[11px]">
+                        {app.notes && <p className="text-neutral-600 dark:text-neutral-400 text-[11px]">
                             Recruiter Note: {app.notes}
                           </p>}
                       </div>}
@@ -880,14 +989,14 @@ EXPERIENCE:
       {
     /* TAB 4: Academic Profile */
   }
-      {activeTab === "profile" && <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+      {activeTab === "profile" && <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 space-y-6">
+          <div className="flex items-center justify-between pb-4 border-b border-neutral-200 dark:border-neutral-800">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Institutional Student Profile & Verified Credentials
+              <h2 className="text-base font-bold text-neutral-900 dark:text-white">
+                My Academic Profile
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Verified by University Training & Placement Office (TPO).
+              <p className="text-xs text-neutral-500 mt-0.5">
+                Keep your degree, GPA, and skills up to date for recruiters.
               </p>
             </div>
             <span className="text-xs px-2.5 py-1 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-800 flex items-center gap-1.5">
@@ -899,43 +1008,43 @@ EXPERIENCE:
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
             <div className="space-y-4">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                   Full Name
                 </label>
                 <input
     type="text"
     disabled
     value={user?.name || ""}
-    className="w-full p-2.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white cursor-not-allowed"
+    className="w-full p-2.5 rounded bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-white cursor-not-allowed"
   />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                   University / College
                 </label>
                 <input
     type="text"
     disabled
     value={user?.organization || "Institute of Advanced Technology"}
-    className="w-full p-2.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white cursor-not-allowed"
+    className="w-full p-2.5 rounded bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-white cursor-not-allowed"
   />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                   Degree & Major
                 </label>
                 <input
     type="text"
     value={profileDegree}
     onChange={(e) => setProfileDegree(e.target.value)}
-    className="w-full p-2.5 rounded bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium"
+    className="w-full p-2.5 rounded bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-white font-medium"
   />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                   Verified Cumulative GPA
                 </label>
                 <input
@@ -943,33 +1052,33 @@ EXPERIENCE:
     step="0.01"
     value={profileGpa}
     onChange={(e) => setProfileGpa(Number(e.target.value))}
-    className="w-full p-2.5 rounded bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono"
+    className="w-full p-2.5 rounded bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-white font-mono"
   />
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                   Verified Skills (Comma-separated)
                 </label>
                 <textarea
     rows={4}
     value={profileSkillsInput}
     onChange={(e) => setProfileSkillsInput(e.target.value)}
-    className="w-full p-2.5 rounded bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+    className="w-full p-2.5 rounded bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-white"
   />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                   Bio / Research Objective
                 </label>
                 <textarea
     rows={3}
     value={profileBio}
     onChange={(e) => setProfileBio(e.target.value)}
-    className="w-full p-2.5 rounded bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+    className="w-full p-2.5 rounded bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-white"
   />
               </div>
 
@@ -997,62 +1106,62 @@ EXPERIENCE:
     /* Modal: Job Details */
   }
       {selectedJobForModal && <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-5">
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-5">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-xs font-semibold text-slate-500">{selectedJobForModal.companyName}</span>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-1">
+                <span className="text-xs font-semibold text-neutral-500">{selectedJobForModal.companyName}</span>
+                <h2 className="text-xl font-bold text-neutral-900 dark:text-white mt-1">
                   {selectedJobForModal.title}
                 </h2>
               </div>
               <button
     onClick={() => setSelectedJobForModal(null)}
-    className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
+    className="text-neutral-400 hover:text-neutral-700 dark:hover:text-white p-1"
   >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-50 dark:bg-slate-800/60 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-neutral-50 dark:bg-neutral-800/60 p-3 rounded-lg border border-neutral-200 dark:border-neutral-700">
               <div>
-                <p className="text-slate-500">Compensation</p>
-                <p className="font-semibold text-slate-900 dark:text-white">{selectedJobForModal.stipendOrSalary}</p>
+                <p className="text-neutral-500">Compensation</p>
+                <p className="font-semibold text-neutral-900 dark:text-white">{selectedJobForModal.stipendOrSalary}</p>
               </div>
               <div>
-                <p className="text-slate-500">Location</p>
-                <p className="font-semibold text-slate-900 dark:text-white">{selectedJobForModal.location}</p>
+                <p className="text-neutral-500">Location</p>
+                <p className="font-semibold text-neutral-900 dark:text-white">{selectedJobForModal.location}</p>
               </div>
               <div>
-                <p className="text-slate-500">Min GPA</p>
-                <p className="font-semibold text-slate-900 dark:text-white">{selectedJobForModal.minGpa}</p>
+                <p className="text-neutral-500">Min GPA</p>
+                <p className="font-semibold text-neutral-900 dark:text-white">{selectedJobForModal.minGpa}</p>
               </div>
             </div>
 
-            <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
-              <h4 className="font-bold text-slate-900 dark:text-white">Role Overview:</h4>
+            <div className="space-y-2 text-xs text-neutral-700 dark:text-neutral-300">
+              <h4 className="font-bold text-neutral-900 dark:text-white">Role Overview:</h4>
               <p className="leading-relaxed">{selectedJobForModal.description}</p>
             </div>
 
-            <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
-              <h4 className="font-bold text-slate-900 dark:text-white">Key Responsibilities:</h4>
+            <div className="space-y-2 text-xs text-neutral-700 dark:text-neutral-300">
+              <h4 className="font-bold text-neutral-900 dark:text-white">Key Responsibilities:</h4>
               <ul className="list-disc pl-5 space-y-1">
                 {selectedJobForModal.responsibilities.map((r, i) => <li key={i}>{r}</li>)}
               </ul>
             </div>
 
-            <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
-              <h4 className="font-bold text-slate-900 dark:text-white">Required Skill Competencies:</h4>
+            <div className="space-y-2 text-xs text-neutral-700 dark:text-neutral-300">
+              <h4 className="font-bold text-neutral-900 dark:text-white">Required Skill Competencies:</h4>
               <div className="flex flex-wrap gap-1.5">
-                {selectedJobForModal.requiredSkills.map((s) => <span key={s} className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded font-medium">
+                {selectedJobForModal.requiredSkills.map((s) => <span key={s} className="px-2.5 py-1 bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 rounded font-medium">
                     {s}
                   </span>)}
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+            <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 flex justify-end gap-2">
               <button
     onClick={() => setSelectedJobForModal(null)}
-    className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
+    className="px-4 py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded"
   >
                 Close
               </button>
@@ -1061,7 +1170,7 @@ EXPERIENCE:
       setApplyingJob(selectedJobForModal);
       setSelectedJobForModal(null);
     }}
-    className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-100 dark:text-slate-900 rounded hover:bg-slate-800"
+    className="px-4 py-2 text-xs font-semibold text-white bg-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 rounded hover:bg-neutral-800"
   >
                 Apply with Verified Profile
               </button>
@@ -1073,31 +1182,31 @@ EXPERIENCE:
     /* Modal: Submit Verified Application */
   }
       {applyingJob && <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl max-w-lg w-full p-6 space-y-5">
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl max-w-lg w-full p-6 space-y-5">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-xs font-semibold text-slate-500">{applyingJob.companyName}</span>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                <span className="text-xs font-semibold text-neutral-500">{applyingJob.companyName}</span>
+                <h2 className="text-lg font-bold text-neutral-900 dark:text-white mt-0.5">
                   Apply for {applyingJob.title}
                 </h2>
               </div>
               <button
     onClick={() => setApplyingJob(null)}
-    className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"
+    className="text-neutral-400 hover:text-neutral-700 dark:hover:text-white p-1"
   >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-3 bg-teal-50 dark:bg-teal-950/40 rounded-lg border border-teal-200 dark:border-teal-800 text-xs space-y-1">
-              <p className="font-semibold text-teal-900 dark:text-teal-200">Verified Institutional Submission</p>
+              <p className="font-semibold text-teal-900 dark:text-teal-200">Profile Details Included</p>
               <p className="text-teal-800 dark:text-teal-300">
                 Your GPA ({user?.gpa || 3.88}), student degree ({user?.degree || "B.Tech CS"}), and verified skill credentials will be securely transmitted to {applyingJob.companyName}.
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                 Candidate Note / Statement of Interest
               </label>
               <textarea
@@ -1105,14 +1214,14 @@ EXPERIENCE:
     value={coverNote}
     onChange={(e) => setCoverNote(e.target.value)}
     placeholder="Highlight your relevant project work, interest in the team, and engineering strengths..."
-    className="w-full text-xs p-3 rounded bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+    className="w-full text-xs p-3 rounded bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-white"
   />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
               <button
     onClick={() => setApplyingJob(null)}
-    className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 rounded"
+    className="px-3 py-1.5 text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 rounded"
   >
                 Cancel
               </button>
@@ -1122,7 +1231,7 @@ EXPERIENCE:
     className="px-4 py-2 text-xs font-semibold text-white bg-[#F15A29] hover:bg-[#D94A1E] rounded-xl flex items-center gap-1.5 disabled:opacity-50"
   >
                 <Send className="w-3.5 h-3.5" />
-                <span>{isSubmittingApp ? "Transmitting..." : "Submit Verified Application"}</span>
+                <span>{isSubmittingApp ? "Submitting..." : "Submit Application"}</span>
               </button>
             </div>
           </div>

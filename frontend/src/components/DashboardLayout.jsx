@@ -295,7 +295,9 @@ export const DashboardLayout = ({
             </div>
           </div>
 
-          {children}
+          <div key={activeTab} className="animate-fade-in">
+            {children}
+          </div>
         </main>
       </div>
     </div>

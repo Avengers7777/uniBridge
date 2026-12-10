@@ -224,7 +224,7 @@ const LandingPage = ({ onExploreRole, onOpenAuth, onOpenPortal }) => {
             return (
               <div
                 key={item.role}
-                className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 flex flex-col justify-between space-y-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6 flex flex-col justify-between space-y-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#F15A29]/40"
               >
                 <div className="space-y-3">
                   <div className="w-10 h-10 rounded-xl bg-[#F4F5F7] dark:bg-neutral-800 text-[#1A1A1A] dark:text-[#F15A29] flex items-center justify-center">
@@ -378,7 +378,7 @@ const LandingPage = ({ onExploreRole, onOpenAuth, onOpenPortal }) => {
           ].map((uni) => (
             <div
               key={uni.name}
-              className="p-4 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"
+              className="p-4 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F15A29]/40 hover:shadow-sm"
             >
               <p className="text-sm font-bold text-neutral-900 dark:text-white">{uni.name}</p>
               <p className="text-xs text-neutral-500 mt-0.5">{uni.loc}</p>
