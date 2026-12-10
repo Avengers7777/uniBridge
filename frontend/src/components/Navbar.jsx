@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { Menu, X, LogOut, Sun, Moon, ChevronDown, LayoutDashboard } from "lucide-react";
 
@@ -6,6 +6,15 @@ const Navbar = ({ activeView, setActiveView, onOpenAuth }) => {
   const { user, logout, theme, toggleTheme } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [activeNavId, setActiveNavId] = useState("landing");
+
+  useEffect(() => {
+    if (activeView !== "landing") {
+      setActiveNavId("");
+    } else if (!activeNavId) {
+      setActiveNavId("landing");
+    }
+  }, [activeView]);
 
   const navLinks = [
     { id: "landing", label: "Overview" },
@@ -22,6 +31,7 @@ const Navbar = ({ activeView, setActiveView, onOpenAuth }) => {
 
   const handleNavClick = (item) => {
     setMobileMenuOpen(false);
+    setActiveNavId(item.id);
     if (item.anchor) {
       if (activeView !== "landing") {
         setActiveView("landing");
@@ -33,6 +43,7 @@ const Navbar = ({ activeView, setActiveView, onOpenAuth }) => {
       }
     } else {
       setActiveView(item.id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -41,7 +52,11 @@ const Navbar = ({ activeView, setActiveView, onOpenAuth }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand Mark */}
         <button
-          onClick={() => setActiveView("landing")}
+          onClick={() => {
+            setActiveNavId("landing");
+            setActiveView("landing");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
           className="flex items-center gap-2.5 shrink-0 text-left"
         >
           <div className="w-8 h-8 rounded-xl bg-[#F15A29] text-white flex items-center justify-center font-extrabold text-sm shadow-xs">
@@ -55,7 +70,7 @@ const Navbar = ({ activeView, setActiveView, onOpenAuth }) => {
         {/* Center Floating Nav */}
         <nav className="hidden md:flex items-center gap-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-1 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           {navLinks.map((item) => {
-            const isActive = activeView === item.id && !item.anchor;
+            const isActive = activeView === "landing" && activeNavId === item.id;
             return (
               <button
                 key={item.id}
@@ -128,20 +143,12 @@ const Navbar = ({ activeView, setActiveView, onOpenAuth }) => {
               )}
             </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-2">
-              <button
-                onClick={onOpenAuth}
-                className="px-3.5 py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-200 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-xl transition-colors"
-              >
-                Sign In
-              </button>
-              <button
-                onClick={onOpenAuth}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl transition-colors"
-              >
-                Open Portal
-              </button>
-            </div>
+            <button
+              onClick={onOpenAuth}
+              className="hidden sm:inline-flex px-4 py-2 text-xs font-semibold text-white bg-[#1A1A1A] hover:bg-neutral-800 dark:bg-[#F15A29] dark:hover:bg-[#D94A1E] rounded-xl transition-colors"
+            >
+              Get Started
+            </button>
           )}
 
           <button
@@ -196,7 +203,7 @@ const Navbar = ({ activeView, setActiveView, onOpenAuth }) => {
                 }}
                 className="w-full py-2.5 text-sm font-semibold text-white bg-[#1A1A1A] rounded-xl"
               >
-                Sign In / Register
+                Get Started
               </button>
             )}
           </div>
