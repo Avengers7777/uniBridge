@@ -1,4 +1,6 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
+import { apiUrl } from "../utils/api";
 
 const AuthContext = createContext(void 0);
 
@@ -53,6 +55,7 @@ const AuthProvider = ({ children }) => {
   });
 
   const [notification, setNotification] = useState(null);
+  const isThemeTransitioningRef = useRef(false);
 
   const showNotification = (message, type = "info") => {
     setNotification({ message, type });
@@ -83,7 +86,61 @@ const AuthProvider = ({ children }) => {
     localStorage.setItem("nexus_font_scale", fontScale);
   }, [fontScale]);
 
-  const toggleTheme = () => setTheme((prev) => (prev === "light" ? "dark" : "light"));
+  const toggleTheme = async () => {
+    if (isThemeTransitioningRef.current) return;
+    const nextTheme = theme === "light" ? "dark" : "light";
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (typeof document === "undefined" || !document.startViewTransition || prefersReducedMotion) {
+      setTheme(nextTheme);
+      return;
+    }
+
+    isThemeTransitioningRef.current = true;
+    const root = document.documentElement;
+    root.classList.add("theme-transitioning");
+
+    const x = 0;
+    const y = window.innerHeight;
+    const endRadius = Math.hypot(window.innerWidth, window.innerHeight);
+
+    root.style.setProperty("--theme-reveal-x", `${x}px`);
+    root.style.setProperty("--theme-reveal-y", `${y}px`);
+    root.style.setProperty("--theme-reveal-r", `${endRadius}px`);
+
+    try {
+      const transition = document.startViewTransition(() => {
+        flushSync(() => {
+          setTheme(nextTheme);
+        });
+        root.classList.toggle("dark", nextTheme === "dark");
+        localStorage.setItem("nexus_theme", nextTheme);
+      });
+
+      await transition.ready;
+
+      await root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`
+          ]
+        },
+        {
+          duration: 800,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)"
+        }
+      ).finished;
+    } catch {
+      setTheme(nextTheme);
+    } finally {
+      root.classList.remove("theme-transitioning");
+      isThemeTransitioningRef.current = false;
+    }
+  };
 
   const toggleHighContrast = () => {
     setHighContrast((prev) => !prev);
@@ -100,7 +157,7 @@ const AuthProvider = ({ children }) => {
 
   const loginAsDemoUser = async (targetRole) => {
     try {
-      const res = await fetch("/api/auth/demo", {
+      const res = await fetch(apiUrl("/api/auth/demo"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role: targetRole })
@@ -125,7 +182,7 @@ const AuthProvider = ({ children }) => {
 
   const loginWithEmail = async (email, password, rememberMe = true) => {
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch(apiUrl("/api/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password })
@@ -146,7 +203,7 @@ const AuthProvider = ({ children }) => {
 
   const registerUser = async (userData) => {
     try {
-      const res = await fetch("/api/auth/register", {
+      const res = await fetch(apiUrl("/api/auth/register"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(userData)
@@ -172,7 +229,7 @@ const AuthProvider = ({ children }) => {
       ...(options.headers || {}),
       ...(activeToken ? { Authorization: `Bearer ${activeToken}` } : {})
     };
-    const res = await fetch(url, { ...options, headers });
+    const res = await fetch(apiUrl(url), { ...options, headers });
     if (res.status === 401 && user) {
       setUser(null);
       setToken(null);

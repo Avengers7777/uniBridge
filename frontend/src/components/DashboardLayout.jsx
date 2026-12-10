@@ -13,9 +13,9 @@ import {
 
 const getGreeting = () => {
   const hr = new Date().getHours();
-  if (hr < 12) return "Good morning";
-  if (hr < 17) return "Good afternoon";
-  return "Good evening";
+  if (hr < 12) return "Good Morning";
+  if (hr < 17) return "Good Afternoon";
+  return "Good Evening";
 };
 
 export const DashboardLayout = ({
@@ -30,7 +30,8 @@ export const DashboardLayout = ({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
-  const firstName = (user?.name || "User").split(" ")[0];
+  const rawFirst = (user?.name || "User").trim().split(/\s+/)[0] || "User";
+  const firstName = rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1);
   const initials = (user?.name || "U")
     .split(" ")
     .map((n) => n[0])
